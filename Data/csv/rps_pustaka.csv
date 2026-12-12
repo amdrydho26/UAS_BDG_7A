@@ -1,0 +1,152 @@
+pustaka_id,name,referensi
+PUST_ea19d317f7,"Robinson, I., Webber, J., & Eifrem, E. (2015). Graph Data...","Robinson, I., Webber, J., & Eifrem, E. (2015). Graph Databases (2nd ed.). O’Reilly Media."
+PUST_fbfc98be72,"Needham, M., & Hodler, A. E. (2019). Graph Algorithms: Pr...","Needham, M., & Hodler, A. E. (2019). Graph Algorithms: Practical Examples in Apache Spark and Neo4j. O’Reilly Media."
+PUST_3f1fdf0e7d,Neo4j GraphAcademy. (2026). Neo4j Fundamentals — Cypher F...,Neo4j GraphAcademy. (2026). Neo4j Fundamentals — Cypher Fundamentals — Graph Data Modeling Fundamentals — Importing Data Fundamentals. https://graphacademy.neo4j.com/
+PUST_dfceac3e45,Neo4j GraphAcademy. (2026). Getting Started with Graph Da...,Neo4j GraphAcademy. (2026). Getting Started with Graph Data Science. https://graphacademy.neo4j.com/categories/graph-data-science
+PUST_b3a29a7b71,Neo4j GraphAcademy. (2026). Neo4j & GenerativeAI Fundamen...,Neo4j GraphAcademy. (2026). Neo4j & GenerativeAI Fundamentals / Generative AI & GraphRAG. https://graphacademy.neo4j.com/categories/generative-ai
+PUST_6818f375c9,"Hogan, A., Blomqvist, E., Cochez, M., d’Amato, C., de Mel...","Hogan, A., Blomqvist, E., Cochez, M., d’Amato, C., de Melo, G., Gutierrez, C., et al. (2021). Knowledge Graphs. ACM Computing Surveys, 54(4), Article 71."
+PUST_7c16d6315b,Neo4j. (2026). Neo4j GraphRAG for Python documentation an...,Neo4j. (2026). Neo4j GraphRAG for Python documentation and examples.
+PUST_85439e4b3d,Dokumentasi Neo4j Cypher Manual dan Neo4j Graph Data Scie...,Dokumentasi Neo4j Cypher Manual dan Neo4j Graph Data Science Manual.
+PUST_a2b1190d45,"Wahyono, Teguh. (2017). Etika Profesi Komputer dan Ketera...","Wahyono, Teguh. (2017). Etika Profesi Komputer dan Keterampilan Interpersonal. Yogyakarta: Graha Ilmu."
+PUST_f6a06e6b85,"Indrajit, Richardus Eko. (2011). Etika Profesi Komputer d...","Indrajit, Richardus Eko. (2011). Etika Profesi Komputer dan Teknologi Informasi. Jakarta: APTIKOM."
+PUST_5ab890c913,"Karya, I Gede, dkk. (2015). Etika Profesi Teknologi Infor...","Karya, I Gede, dkk. (2015). Etika Profesi Teknologi Informasi dan Komunikasi. Bandung: Informatika."
+PUST_63075e9ba5,Majelis Ulama Indonesia (MUI). (2017). Fatwa MUI Nomor 24...,Majelis Ulama Indonesia (MUI). (2017). Fatwa MUI Nomor 24 Tahun 2017 tentang Hukum dan Pedoman
+PUST_96048c759b,Bermuamalah melalui Media Sosial.,Bermuamalah melalui Media Sosial.
+PUST_111cf8a140,"Wandi, & Ahmad Rifaâ€™i. (2021). Green Jobs in the Develo...","Wandi, & Ahmad Rifaâ€™i. (2021). Green Jobs in the Development of Labor Law in Indonesia. Journal of"
+PUST_84791a0c3d,"Social Transformation and Regional Development, 2(3), 1-10.","Social Transformation and Regional Development, 2(3), 1-10."
+PUST_0baa6b9889,"Wandi, W. (2023). The Ideal Arrangement of Legal Protecti...","Wandi, W. (2023). The Ideal Arrangement of Legal Protection for Informal Sector Workers in the Perspective of the"
+PUST_b3361c23ab,"Principles of Legal Certainty, Justice and Expediency. In...","Principles of Legal Certainty, Justice and Expediency. International Journal of Law Reconstruction, 7(2), 141-163."
+PUST_daa7dfe956,"Pressman, R. S., & Maxim, B. R. (2020). Software Engineer...","Pressman, R. S., & Maxim, B. R. (2020). Software Engineering: A Practitioner's Approach (9th ed.). McGraw-Hill Education. (Buku wajib standar internasional untuk siklus komprehensif implementasi dan pengujian)"
+PUST_389761d25a,"Myers, G. J., Sandler, C., & Badgett, T. (2011). The Art...","Myers, G. J., Sandler, C., & Badgett, T. (2011). The Art of Software Testing (3rd ed.). John Wiley & Sons. (Referensi utama yang sangat mendalam khusus membahas filosofi, test plan, dan eksekusi pengujian perangkat lunak)"
+PUST_85a7e29206,"Rosa A. S., & Shalahuddin, M. (2018). Rekayasa Perangkat...","Rosa A. S., & Shalahuddin, M. (2018). Rekayasa Perangkat Lunak Terstruktur dan Berorientasi Objek. Bandung: Informatika. (Buku teks nasional yang paling umum digunakan untuk menjembatani desain ke implementasi)"
+PUST_58befc8b37,"Nugroho, A. (2011). Rekayasa Perangkat Lunak Menggunakan...","Nugroho, A. (2011). Rekayasa Perangkat Lunak Menggunakan UML dan Java. Yogyakarta: Andi Offset. (Sangat relevan untuk transisi dari artefak desain UML ke penulisan kode)."
+PUST_3eded065fa,"Martin, R. C. (2008). Clean Code: A Handbook of Agile Sof...","Martin, R. C. (2008). Clean Code: A Handbook of Agile Software Craftsmanship. Prentice Hall. (Buku esensial pendukung CPMK 071 untuk praktik coding standard, refactoring, dan code smell)"
+PUST_cc4e858d79,"Humble, J., & Farley, D. (2010). Continuous Delivery: Rel...","Humble, J., & Farley, D. (2010). Continuous Delivery: Reliable Software Releases through Build, Test, and Deployment Automation. Addison-Wesley Professional. (Referensi terbaik untuk memahami konsep dasar otomasi build dan CI/CD)"
+PUST_afd60e08d3,"Hariyanto, B. (2011). Rekayasa Sistem Berorientasi Objek....","Hariyanto, B. (2011). Rekayasa Sistem Berorientasi Objek. Bandung: Informatika. (Sebagai literatur pendukung pemahaman struktur komponen perangkat lunak berbahasa Indonesia)"
+PUST_792f92d7dd,"Kadir, A. (2014). Pengenalan Sistem Informasi Edisi Revis...","Kadir, A. (2014). Pengenalan Sistem Informasi Edisi Revisi. Yogyakarta: Andi Offset. (Buku pendukung untuk pemahaman studi kasus sistem informasi dasar yang akan diuji)."
+PUST_c7efb3de6f,"Behrouz a. Forouzan, “Data communication and networking,...","Behrouz a. Forouzan, “Data communication and networking, 5th edition”, ISBN-13: 978-0073376226"
+PUST_deeeaad0ae,"Lillian Goleniewski and Kitty Wilson Jarrett, “Telecommun...","Lillian Goleniewski and Kitty Wilson Jarrett, “Telecommunications Essentials, Second Edition” ISBN-13: 978-0321427618"
+PUST_f86e2cd879,"Hill Associates Inc, “Telecommunications: A Beginner's Gu...","Hill Associates Inc, “Telecommunications: A Beginner's Guide 1st Edition”, McGraw-Hill Osborne Media, 2001, ISBN: 978-0072193565"
+PUST_6b26368c17,"W. Stallings, “Data and Computer Communications (Eighth E...","W. Stallings, “Data and Computer Communications (Eighth Edition)”, Pearson, 2013. ISBN-13: 978-0-13-350648-8"
+PUST_8daa31f569,"Theodore S. Rappaport, “Wireless Communications: Principl...","Theodore S. Rappaport, “Wireless Communications: Principles and Practice (2nd Edition)”, Prentice Hall, 2001."
+PUST_a3c6696d72,ISBN-: 0-13-042232-0.,ISBN-: 0-13-042232-0.
+PUST_a839302c98,"Muhammad Khurram Khan, “Telecommunication System (modelli...","Muhammad Khurram Khan, “Telecommunication System (modelling, analysis, design and management)”, Springer 2015."
+PUST_7cf7d3099f,"Evizal, Sensor Jaringan Nirkabel, UIR Press, 2024","Evizal, Sensor Jaringan Nirkabel, UIR Press, 2024"
+PUST_331d15a877,"Creswell, J. W. (2018). Research Design: Qualitative, Qua...","Creswell, J. W. (2018). Research Design: Qualitative, Quantitative, and Mixed Methods Approaches. SAGE."
+PUST_6e36904890,"Oates, B. J., Griffiths, M., & McLean, R. (2025). Researc...","Oates, B. J., Griffiths, M., & McLean, R. (2025). Researching Information Systems and Computing (3rd ed.). SAGE Publications."
+PUST_da22aa504f,"Dawson, C. (2015). Projects in Computing and Information...","Dawson, C. (2015). Projects in Computing and Information Systems: A Student’s Guide (3rd ed.). Pearson"
+PUST_2700bd16ba,"Wohlin, C., Runeson, P., Höst, M., Ohlsson, M. C., Regnel...","Wohlin, C., Runeson, P., Höst, M., Ohlsson, M. C., Regnell, B., & Wesslén, A. (2024). Experimentation in Software Engineering (2nd ed.). Springer."
+PUST_61f14aa219,"Zobel, J. (2014). Writing for Computer Science (3rd ed.)....","Zobel, J. (2014). Writing for Computer Science (3rd ed.). Springer."
+PUST_6046aeb9b8,"James, G., Witten, D., Hastie, T., Tibshirani, R., & Tayl...","James, G., Witten, D., Hastie, T., Tibshirani, R., & Taylor, J. (2023). An Introduction to Statistical Learning: with Applications in Python. Springer"
+PUST_e0f17264d4,"Geron, A. (2025). Hands-On Machine Learning with Scikit-L...","Geron, A. (2025). Hands-On Machine Learning with Scikit-Learn and PyTorch. O'Reilly Media."
+PUST_c737d79ff6,"Müller, A. C., & Guido, S. (2016). Introduction to Machin...","Müller, A. C., & Guido, S. (2016). Introduction to Machine Learning with Python: A Guide for Data Scientists. O'Reilly Media"
+PUST_27ef1a79c8,"Hastie, T., Tibshirani, R., & Friedman, J. (2009). The El...","Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning: Data Mining, Inference, and Prediction (2nd ed.). Springer"
+PUST_586177fea8,Scikit-learn Developers. Scikit-learn User Guide,Scikit-learn Developers. Scikit-learn User Guide
+PUST_da75022d25,"Domingos, P. (2012). A Few Useful Things to Know about Ma...","Domingos, P. (2012). A Few Useful Things to Know about Machine Learning. Communications of the ACM, 55(10)"
+PUST_a6ae082f5c,"Breiman, L. (2001). Random Forests. Machine Learning, 45,...","Breiman, L. (2001). Random Forests. Machine Learning, 45, 5–32."
+PUST_cabc52ec29,"Deitel, P. J., & Deitel, H. M. (2020). Java How to Progra...","Deitel, P. J., & Deitel, H. M. (2020). Java How to Program, Early Objects (11th ed.). Pearson."
+PUST_b46e2d1129,"Schildt, H. (2021). Java: The Complete Reference (12th ed...","Schildt, H. (2021). Java: The Complete Reference (12th ed.). McGraw-Hill."
+PUST_024c516f0d,"Bloch, J. (2018). Effective Java (3rd ed.). Addison-Wesle...","Bloch, J. (2018). Effective Java (3rd ed.). Addison-Wesley Professional."
+PUST_55835a8d3a,"Martin, R. C. (2008). Clean Code: A Handbook of Agile Sof...","Martin, R. C. (2008). Clean Code: A Handbook of Agile Software Craftsmanship. Prentice Hall."
+PUST_3828cb186d,"Fowler, M. (2018). Refactoring: Improving the Design of E...","Fowler, M. (2018). Refactoring: Improving the Design of Existing Code (2nd ed.). Addison-Wesley Professional."
+PUST_fd7495e5f3,"Martin, R. C. (2017). Clean Architecture: A Craftsman’s G...","Martin, R. C. (2017). Clean Architecture: A Craftsman’s Guide to Software Structure and Design. Pearson."
+PUST_13ec9a90d8,"Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994)....","Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). Design Patterns: Elements of Reusable Object-Oriented Software. Addison-Wesley."
+PUST_f90679d9aa,"Larman, C. (2004). Applying UML and Patterns: An Introduc...","Larman, C. (2004). Applying UML and Patterns: An Introduction to Object-Oriented Analysis and Design and Iterative Development (3rd ed.). Prentice Hall."
+PUST_02ec55911e,"Freeman, E., Robson, E., Bates, B., & Sierra, K. (2020)....","Freeman, E., Robson, E., Bates, B., & Sierra, K. (2020). Head First Design Patterns (2nd ed.). O’Reilly Media."
+PUST_45ceeaa08b,"Martin, R. C. (2002). Agile Software Development, Princip...","Martin, R. C. (2002). Agile Software Development, Principles, Patterns, and Practices. Prentice Hall."
+PUST_0b8906680b,"Beck, K. (2002). Test Driven Development: By Example. Add...","Beck, K. (2002). Test Driven Development: By Example. Addison-Wesley."
+PUST_bad1690c3a,"Osherove, R. (2013). The Art of Unit Testing: With Exampl...","Osherove, R. (2013). The Art of Unit Testing: With Examples in C# (2nd ed.). Manning."
+PUST_8645432ef9,"Hunt, A., & Thomas, D. (2019). The Pragmatic Programmer:...","Hunt, A., & Thomas, D. (2019). The Pragmatic Programmer: Your Journey to Mastery (20th Anniversary ed.). Addison-Wesley."
+PUST_fa5898e872,"Oracle. Java Platform, Standard Edition Documentation.","Oracle. Java Platform, Standard Edition Documentation."
+PUST_c5c3b318ba,JUnit Team. JUnit 5 User Guide.,JUnit Team. JUnit 5 User Guide.
+PUST_2ae3c5ef44,"Chin, S., Vos, J., & Weaver, J. (2021). *The definitive g...","Chin, S., Vos, J., & Weaver, J. (2021). *The definitive guide to modern Java clients with JavaFX 17: Cross-platform mobile and cloud development*. Apress."
+PUST_8286dbed59,"Flanagan, D. (2020). *JavaScript: The definitive guide* (...","Flanagan, D. (2020). *JavaScript: The definitive guide* (7th ed.). O'Reilly Media."
+PUST_1c0942b0b6,"Google. (n.d.). *Android developer guides*. Diakses 2026,...","Google. (n.d.). *Android developer guides*. Diakses 2026, dari https://developer.android.com"
+PUST_11ea55a0c3,"Hidayatullah, P., & Kawistara, J. K. (2020). *Pemrograman...","Hidayatullah, P., & Kawistara, J. K. (2020). *Pemrograman web*. Informatika."
+PUST_48b7d14b76,JetBrains. (n.d.). *Kotlin official documentation*. Diaks...,"JetBrains. (n.d.). *Kotlin official documentation*. Diakses 2026, dari https://kotlinlang.org"
+PUST_1efa7b286c,Meta/React Team. (n.d.). *React official documentation*....,"Meta/React Team. (n.d.). *React official documentation*. Diakses 2026, dari https://react.dev"
+PUST_0c54e8415d,"Mozilla. (n.d.). *MDN Web Docs: HTML, CSS, JavaScript ref...","Mozilla. (n.d.). *MDN Web Docs: HTML, CSS, JavaScript reference*. Diakses 2026, dari https://developer.mozilla.org"
+PUST_ec8e03ca49,"Sommerville, I. (2016). *Software engineering* (10th ed.)...","Sommerville, I. (2016). *Software engineering* (10th ed.). Pearson Education."
+PUST_697ab6dfec,"Cholissodin, I., Santoso, N., Wihandika, R. C., Kharisma,...","Cholissodin, I., Santoso, N., Wihandika, R. C., Kharisma, A. P., Adikara, P. P., & Safitri, T. M. M. (2023). *Pemrograman web x mobile untuk smart IoT, big data app & lainnya*. Fakultas Ilmu Komputer, Universitas Brawijaya."
+PUST_0e491e7146,"Lingras, P., Triff, M., & Lingras, R. (2016). *Building c...","Lingras, P., Triff, M., & Lingras, R. (2016). *Building cross-platform mobile and web apps for engineers and scientists: An active learning approach*. Cengage Learning."
+PUST_48b915c94c,Migunani. (2022). *Rekayasa perangkat lunak*. Yayasan Pri...,Migunani. (2022). *Rekayasa perangkat lunak*. Yayasan Prima Agus Teknik & Universitas STEKOM.
+PUST_4b068479b3,"Prasetyaningsih, S., & Muchtar, S. P. N. (2023). Analisis...","Prasetyaningsih, S., & Muchtar, S. P. N. (2023). Analisis perbandingan user experience pada website dan aplikasi mobile Shopee menggunakan UEQ. *JTIM: Jurnal Teknologi Informasi dan Multimedia*, *5*(3), 162–170. https://doi.org/10.35746/jtim.v5i3.326"
+PUST_5c18a58077,"Sari, I. P. (2022). *Buku ajar pemrograman internet dasar...","Sari, I. P. (2022). *Buku ajar pemrograman internet dasar (Pemrograman web)*. UMSU Press."
+PUST_0e392f07b3,"Sharan, K., & Späth, P. (2022). *Learn JavaFX 17: Buildin...","Sharan, K., & Späth, P. (2022). *Learn JavaFX 17: Building user experience and interfaces with Java*. Apress."
+PUST_1e1e836d76,"Stefanie, Vincenzel, D., Agustin, A., & Farisi, A. (2025)...","Stefanie, Vincenzel, D., Agustin, A., & Farisi, A. (2025). Analisis pendekatan dan platform pengembangan aplikasi mobile: Sebuah tinjauan literatur sistematis. *MDP Student Conference 2025*, 618–627."
+PUST_08f69a81e9,"Deitel, P., & Deitel, H. (2016). C++ How to Program (10th...","Deitel, P., & Deitel, H. (2016). C++ How to Program (10th Edition). Pearson."
+PUST_bd4a02856a,"Gaddis, T. (2018). Starting Out with C++: From Control St...","Gaddis, T. (2018). Starting Out with C++: From Control Structures through Objects (9th Edition). Pearson."
+PUST_69bfe8dc38,"Stroustrup, B. (2013). The C++ Programming Language (4th...","Stroustrup, B. (2013). The C++ Programming Language (4th Edition). Addison-Wesley Professional."
+PUST_0426280de3,"Prata, S. (2013). C++ Primer Plus (6th Edition). Addison-...","Prata, S. (2013). C++ Primer Plus (6th Edition). Addison-Wesley."
+PUST_0acabadd31,"Meyers, S. (2014). Effective Modern C++: 42 Specific Ways...","Meyers, S. (2014). Effective Modern C++: 42 Specific Ways to Improve Your Use of C++11 and C++14. O'Reilly Media."
+PUST_f5bad329f8,"Schildt, H. (2012). C++: The Complete Reference (4th Edit...","Schildt, H. (2012). C++: The Complete Reference (4th Edition). McGraw-Hill."
+PUST_1a43bf2852,"Al Ilmu wa bina’ul Umam, Dr. Raghib as Sarjani","Al Ilmu wa bina’ul Umam, Dr. Raghib as Sarjani"
+PUST_8ed0465902,"Sa’id Hawwa, Al islam II, al I’t ishom 2002","Sa’id Hawwa, Al islam II, al I’t ishom 2002"
+PUST_ed09cef7b2,"Kostrisbusi Islam Atas Dunia Intelektual Barat, mehdi nak...","Kostrisbusi Islam Atas Dunia Intelektual Barat, mehdi nakosteen, risalah gusti,1995"
+PUST_3e9c6bfc2b,"Islam Dakwah yang Syumul, Dr, Yusuf Al Qaradhawi","Islam Dakwah yang Syumul, Dr, Yusuf Al Qaradhawi"
+PUST_a3cda1b7e3,Imam Suprayogo. 2014. Menghidupkan Jiwa Ilmu. Jakarta: El...,Imam Suprayogo. 2014. Menghidupkan Jiwa Ilmu. Jakarta: Elex Media Komputindo
+PUST_486cf1cff9,AM Saefuddin. 2010. Islamisasi Sains dan Kampus. Jakarta:...,AM Saefuddin. 2010. Islamisasi Sains dan Kampus. Jakarta: PPA Consultant
+PUST_8b4eafc259,"Drs. M. Yatimin Abdullah. M.A.G, 2006. Studi Islam Kontem...","Drs. M. Yatimin Abdullah. M.A.G, 2006. Studi Islam Kontemporer, Jakarta"
+PUST_84c267fbee,Armahedi Mahzar. 2006. Revolusi Integralisme Islam. Mizan...,Armahedi Mahzar. 2006. Revolusi Integralisme Islam. Mizan. Bandung
+PUST_4213d092ea,Al Jahizh. 2006. Semesta Hikmah:Kebijaksanaan Allah di Ba...,Al Jahizh. 2006. Semesta Hikmah:Kebijaksanaan Allah di Balik Penciptaan Alam. Serambi. Jakarta
+PUST_712d34f9e9,M I Taufiq. 2006. Dalil Anfus: Embriologi dan Reproduksi...,M I Taufiq. 2006. Dalil Anfus: Embriologi dan Reproduksi dalam Al Quran. Tiga Serangkai Solo
+PUST_9a14693a74,Zainal Abidin Bagir. 2006. Integrasi Ilmu dan Agama. Miza...,Zainal Abidin Bagir. 2006. Integrasi Ilmu dan Agama. Mizan. Bandung
+PUST_bfe0bbb242,Howard R Turner. 2004. Sains Islam Yang Mengagumkan. Nuan...,Howard R Turner. 2004. Sains Islam Yang Mengagumkan. Nuansa. Bandung
+PUST_8b3208ffc0,Harun Yahya. 2003. Keajaiban Penciptaan Manusia. Global M...,Harun Yahya. 2003. Keajaiban Penciptaan Manusia. Global Media.Jakarta
+PUST_ff226bda51,Harun Yahya. 2003. Keajaiban Penciptaan Tumbuhan. Dzikra....,Harun Yahya. 2003. Keajaiban Penciptaan Tumbuhan. Dzikra. Bandung
+PUST_d9078dd82f,Harun Yahya. 2002. Penciptaan Alam Raya. Dzikra. Bandung,Harun Yahya. 2002. Penciptaan Alam Raya. Dzikra. Bandung
+PUST_7566923914,Harun Yahya. 2002. Keajaiban Desain di Alam. Global Media...,Harun Yahya. 2002. Keajaiban Desain di Alam. Global Media. Jakarta
+PUST_6a2dd55080,"Russell, S. J., & Norvig, P. (2021). Artificial Intellige...","Russell, S. J., & Norvig, P. (2021). Artificial Intelligence: A Modern Approach (4th ed., Global ed.). Pearson."
+PUST_4cead24738,"Poole, D. L., & Mackworth, A. K. (2023). Artificial Intel...","Poole, D. L., & Mackworth, A. K. (2023). Artificial Intelligence: Foundations of Computational Agents (3rd ed.). Cambridge University Press."
+PUST_f58fd44cb3,"Wooldridge, M. (2009). An Introduction to MultiAgent Syst...","Wooldridge, M. (2009). An Introduction to MultiAgent Systems (2nd ed.). John Wiley & Sons."
+PUST_603e62aaf8,"Dechter, R. (2003). Constraint Processing. Morgan Kaufmann.","Dechter, R. (2003). Constraint Processing. Morgan Kaufmann."
+PUST_ed5aacc23b,"Brachman, R. J., & Levesque, H. J. (2004). Knowledge Repr...","Brachman, R. J., & Levesque, H. J. (2004). Knowledge Representation and Reasoning. Morgan Kaufmann."
+PUST_f1c0fff3d6,"Koller, D., & Friedman, N. (2009). Probabilistic Graphica...","Koller, D., & Friedman, N. (2009). Probabilistic Graphical Models: Principles and Techniques. MIT Press."
+PUST_5f86fb6e14,"Kochenderfer, M. J., Wheeler, T. A., & Wray, K. H. (2022)...","Kochenderfer, M. J., Wheeler, T. A., & Wray, K. H. (2022). Algorithms for Decision Making. MIT Press."
+PUST_0253a6d7bd,"Geffner, H., & Bonet, B. (2013). A Concise Introduction t...","Geffner, H., & Bonet, B. (2013). A Concise Introduction to Models and Methods for Automated Planning. Morgan & Claypool."
+PUST_3f6006d12e,"Sutton, R. S., & Barto, A. G. (2018). Reinforcement Learn...","Sutton, R. S., & Barto, A. G. (2018). Reinforcement Learning: An Introduction (2nd ed.). MIT Press."
+PUST_5bbe6764f0,"Bustami, Dahlan Abdullah & Fadlisyah. (2014). Statistika...","Bustami, Dahlan Abdullah & Fadlisyah. (2014). Statistika Terapannya di Informatika. Graha Ilmu"
+PUST_b7ac7454d1,Ronald E Walpole,Ronald E Walpole
+PUST_e24c5ef1cb,Raymond H Myers & Sharon L. Myers. (2007). Probability An...,Raymond H Myers & Sharon L. Myers. (2007). Probability And Statistics For Engineers And Scientists. 8th Edition. New Jersery : Pearson Education International
+PUST_7ff95468c4,Maria Dolores Ugarte,Maria Dolores Ugarte
+PUST_14e9f084ca,Ana F. Militino & Alan T. Arnholt. (2008). Probability An...,Ana F. Militino & Alan T. Arnholt. (2008). Probability And Statistics With R. London : Chapman & Hall
+PUST_262b6cdcbc,"Levin, Richard I & David Rubin. (1991). Statistics For Ma...","Levin, Richard I & David Rubin. (1991). Statistics For Management. New Jersey : Prentice Hall"
+PUST_992e6e6ee5,"Silberschatz, A., Peterson, J. L., & Galvin, P. B. (1991)...","Silberschatz, A., Peterson, J. L., & Galvin, P. B. (1991). Operating System Concepts. Addison-Wesley Longman Publishing Co., Inc."
+PUST_719a12b190,"Tanenbaum, A. S., & Woodhull, A. S. (1992). Operating Sys...","Tanenbaum, A. S., & Woodhull, A. S. (1992). Operating System Concepts."
+PUST_9681e5ecb9,"Hariyanto, B. (2009). Sistem Operasi. Bandung: Informatika","Hariyanto, B. (2009). Sistem Operasi. Bandung: Informatika"
+PUST_f973a9def8,"Robert Lafore, Alan Broder, John Canning (2022). Data Str...","Robert Lafore, Alan Broder, John Canning (2022). Data Structures & Algorithms in Python. Addison-Wesley Proffesional"
+PUST_34a340b9ab,Benjamin Baka. (2017). Python Data Structures and Algorit...,Benjamin Baka. (2017). Python Data Structures and Algorithm. Packt Publishing
+PUST_babae51b1f,Sunil Kapil. (2019). Clean Python: Elegant Coding in Pyth...,Sunil Kapil. (2019). Clean Python: Elegant Coding in Python. Apress.
+PUST_cdf6059611,"Linz, P., & Rodger, S. H. (2023). An Introduction to Form...","Linz, P., & Rodger, S. H. (2023). An Introduction to Formal Languages and Automata (7th ed.). Jones & Bartlett Learning."
+PUST_4357697d4b,"Hopcroft, J. E., Motwani, R., & Ullman, J. D. (2007). Int...","Hopcroft, J. E., Motwani, R., & Ullman, J. D. (2007). Introduction to Automata Theory, Languages, and Computation (3rd ed.). Pearson."
+PUST_fcacdaa322,"Sipser, M. (2013). Introduction to the Theory of Computat...","Sipser, M. (2013). Introduction to the Theory of Computation (3rd ed.). Cengage Learning."
+PUST_6ab6b74630,"Martin, J. C. (2011). Introduction to Languages and the T...","Martin, J. C. (2011). Introduction to Languages and the Theory of Computation (4th ed.). McGraw-Hill."
+PUST_5b8c162a1b,"Murlak, F., Niwiński, D., & Rytter, W. (Eds.). (2023). 20...","Murlak, F., Niwiński, D., & Rytter, W. (Eds.). (2023). 200 Problems on Languages, Automata, and Computation. Cambridge University Press."
+PUST_c1d28dde99,"Critchlow, C., & Eck, D. J. Foundations of Computation. O...","Critchlow, C., & Eck, D. J. Foundations of Computation. Open Textbook Library."
+PUST_72720bf21e,"Chollet, F. (2025). Deep learning with Python (3rd ed.)....","Chollet, F. (2025). Deep learning with Python (3rd ed.). Manning Publications."
+PUST_f4b038e6ea,"Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep...","Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning. The MIT Press."
+PUST_177d098b70,"Bishop, C. M., & Bishop, H. (2024). Deep learning: Founda...","Bishop, C. M., & Bishop, H. (2024). Deep learning: Foundations and concepts. Springer."
+PUST_c5c83bd404,"Géron, A. (2022). Hands-on machine learning with Scikit-L...","Géron, A. (2022). Hands-on machine learning with Scikit-Learn, Keras, and TensorFlow (3rd ed.). O’Reilly Media."
+PUST_0e0fbb2e46,"Prince, S. J. D. (2023). Understanding deep learning. The...","Prince, S. J. D. (2023). Understanding deep learning. The MIT Press."
+PUST_bc22466668,"Brownlee, J. (2016). Deep learning with Python: Develop d...","Brownlee, J. (2016). Deep learning with Python: Develop deep learning models on Theano and TensorFlow using Keras. Machine Learning Mastery."
+PUST_05f882c345,"Brownlee, J. (2018). Deep learning for time series foreca...","Brownlee, J. (2018). Deep learning for time series forecasting: Predict the future with MLPs, CNNs and LSTMs in Python. Machine Learning Mastery."
+PUST_b0097243f6,"Gonzalez, R. C., & Woods, R. E. – Digital Image Processin...","Gonzalez, R. C., & Woods, R. E. – Digital Image Processing (Pearson)"
+PUST_f8595b7cd4,"Burger, W. – Digital Image Processing: An Algorithmic Int...","Burger, W. – Digital Image Processing: An Algorithmic Introduction (Springer)"
+PUST_4748545a7c,Dokumentasi OpenCV-Python & Scikit-Image User Guide,Dokumentasi OpenCV-Python & Scikit-Image User Guide
+PUST_8a308e33b6,Project Management Institute. (2021). A guide to the Proj...,Project Management Institute. (2021). A guide to the Project Management Body of Knowledge (PMBOK Guide) (7th ed.). Project Management Institute.
+PUST_aabf576afd,IEEE Computer Society. (2024). Guide to the Software Engi...,"IEEE Computer Society. (2024). Guide to the Software Engineering Body of Knowledge (SWEBOK Guide), Version 4.0. IEEE Computer Society"
+PUST_735ce912bb,ISO/IEC/IEEE 29148:2018. Systems and software engineering...,ISO/IEC/IEEE 29148:2018. Systems and software engineering - Life cycle processes - Requirements engineering
+PUST_4794ef4014,"Dokumentasi resmi teknologi, framework, library, platform...","Dokumentasi resmi teknologi, framework, library, platform, dataset, API, atau perangkat yang digunakan pada masing-masing proyek."
+PUST_5185af4e41,"Artikel ilmiah, standar teknis, dan sumber rujukan lain y...","Artikel ilmiah, standar teknis, dan sumber rujukan lain yang relevan dengan domain dan metode proyek mahasiswa."
+PUST_e1e72eb012,"Pustaka 1, pustaka 2, pustaka 3","Pustaka 1, pustaka 2, pustaka 3"
+PUST_fea4e636b7,"Pendukung 1, Pendukung 2, Pendukung 3","Pendukung 1, Pendukung 2, Pendukung 3"
+PUST_7a90aa88c7,"Suryantara, I. G. N. (2024). *Teknologi imersif: Membangu...","Suryantara, I. G. N. (2024). *Teknologi imersif: Membangun teknologi interaktif dan kreatif dalam era Industri 5.0 dan Society 5.0*. Jakarta: Elex Media Komputindo"
+PUST_842dea87e3,"Tolle, H., & Al Huda, F. (2024). *Teknologi digital immer...","Tolle, H., & Al Huda, F. (2024). *Teknologi digital immersive: Pemanfaatan untuk kemajuan bangsa*. Malang: Universitas Brawijaya Press"
+PUST_1da06bf6f6,"Dörner, R., Broll, W., Grimm, P., & Jung, B. (Eds.). (202...","Dörner, R., Broll, W., Grimm, P., & Jung, B. (Eds.). (2022). *Virtual and augmented reality (VR/AR): Foundations and methods of extended realities (XR)*. Cham: Springer"
+PUST_444c6204bd,"Stanković, S. (2024). *Virtual reality and virtual enviro...","Stanković, S. (2024). *Virtual reality and virtual environments in 10 lectures* (2nd ed.). Cham: Springer"
+PUST_438615a053,"Yudhanto, Y. (2021). *Panduan dasar teknologi Virtual Rea...","Yudhanto, Y. (2021). *Panduan dasar teknologi Virtual Reality (VR)*. Surakarta: Indotama"
+PUST_45d87b1198,"Ismayani, A. (2020). *Membuat sendiri aplikasi Augmented...","Ismayani, A. (2020). *Membuat sendiri aplikasi Augmented Reality*. Jakarta: Elex Media Komputindo."
+PUST_8d2dfda1db,"Yudhanto, Y., & Sulistiawan, A. (2022). *Panduan aplikasi...","Yudhanto, Y., & Sulistiawan, A. (2022). *Panduan aplikasi Virtual Reality (VR)*. Jakarta: Elex Media Komputindo"
+PUST_5bd1e9a8ab,"Arief, U. M., Wibawanto, H., & Nastiti, A. L. (2019). *Pa...","Arief, U. M., Wibawanto, H., & Nastiti, A. L. (2019). *Panduan lengkap membuat game Augmented Reality (AR) dengan Unity 3D*. Yogyakarta: Andi Offset"
+PUST_be49b12925,"Nasution, N., Darmayunata, Y., & Wahyuni, S. (2022). *Aug...","Nasution, N., Darmayunata, Y., & Wahyuni, S. (2022). *Augmented Reality dan pembelajaran di era digital*. Indramayu: Penerbit Adab"
+PUST_610efc281d,"Wibowo, M. C. (2025). *Teori & praktik AR dan VR (Augment...","Wibowo, M. C. (2025). *Teori & praktik AR dan VR (Augmented Reality dan Virtual Reality)*. Semarang: Yayasan Prima Agus Teknik."

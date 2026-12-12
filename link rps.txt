@@ -1,0 +1,7 @@
+basis-data-graf: https://akademikv2.uir.ac.id/obe/cetak.php?baseid=TUtkMDA2MGRiMmFkN2Fk&ta=35
+sains-data: https://akademikv2.uir.ac.id/obe/cetak.php?baseid=TUs0NTViM2I2YzNjYjUz&ta=33
+pengolahan-citra: https://akademikv2.uir.ac.id/obe/cetak.php?baseid=TUszMDY3ZmY5ODJlYTAy&ta=35
+proyek-capstone: https://akademikv2.uir.ac.id/obe/cetak.php?baseid=TUsxOTA2OTZhM2RmNzAy&ta=35
+visi-komputer: https://akademikv2.uir.ac.id/obe/cetak.php?baseid=TUtjNjU0MjFhMGUzOWNk&ta=35
+teknologi-immersive: https://akademikv2.uir.ac.id/obe/cetak.php?baseid=TUs2ZmZlODhhMWI0NzNj&ta=35
+pembelajaran-mendalam: https://akademikv2.uir.ac.id/obe/cetak.php?baseid=TUsxZmMzM2RkZDUzMjQy&ta=35

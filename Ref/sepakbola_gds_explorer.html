@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>European Football GDS Explorer — P05 Graph Data Science</title>
+  
+  <!-- Geist & Geist Mono Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & VERCEL-ALIGNED SHADOW-AS-BORDER ARCHITECTURE
+       ========================================================================= */
+    :root {
+      color-scheme: dark;
+      
+      --bg-page: #000000;
+      --bg-surface: #0a0a0a;
+      --bg-surface-elevated: #121212;
+      --bg-input: #050505;
+      
+      --shadow-border: 0 0 0 1px rgba(255, 255, 255, 0.09);
+      --shadow-border-hover: 0 0 0 1px rgba(255, 255, 255, 0.16);
+      --shadow-border-focus: 0 0 0 1px #0070f3, 0 0 0 3px rgba(0, 112, 243, 0.25);
+      --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.5);
+      
+      --text-primary: #ededed;
+      --text-secondary: #a1a1a1;
+      --text-tertiary: #666666;
+      
+      --accent-player: #10b981;
+      --accent-club: #0070f3;
+      --accent-gold: #f5a623;
+      --accent-danger: #e00000;
+      --accent-purple: #8b5cf6;
+      
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'Geist Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 20px;
+      overflow-x: hidden;
+      letter-spacing: -0.015em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 1. CONSOLE HEADER & TOOLBAR */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 12px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 260px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: #171717;
+      box-shadow: var(--shadow-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .brand-mark svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+
+    .brand-meta h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .brand-meta p {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 400;
+    }
+
+    /* CENTER QUERY TOOLBAR */
+    .query-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 640px;
+    }
+
+    .select-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 30px 7px 11px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: none;
+      box-shadow: var(--shadow-border);
+      color: var(--text-primary);
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: box-shadow 0.15s ease;
+    }
+
+    select:hover { box-shadow: var(--shadow-border-hover); }
+    select:focus-visible { box-shadow: var(--shadow-border-focus); }
+
+    .select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      border-right: 1.5px solid var(--text-secondary);
+      border-bottom: 1.5px solid var(--text-secondary);
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    .btn-solid {
+      background: #fff;
+      color: #000;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+    .btn-solid:hover:not(:disabled) { background: #e6e6e6; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-border);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: #171717;
+      color: #fff;
+      box-shadow: var(--shadow-border-hover);
+    }
+
+    .header-aside {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-border);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-tertiary);
+      display: inline-block;
+    }
+    .dot.live { background: var(--accent-player); box-shadow: 0 0 6px var(--accent-player); }
+    .dot.loading { background: var(--accent-gold); animation: pulse 1.4s infinite; }
+    .dot.error { background: var(--accent-danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.8); }
+    }
+
+    .student-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.25;
+      font-size: 12px;
+      padding-left: 10px;
+      box-shadow: -1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+    .student-info .author { font-weight: 600; color: #ededed; }
+    .student-info .meta { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* 2. DRAWER KONEKSI BOLT */
+    .bolt-drawer {
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-card);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+    .bolt-drawer.hidden { display: none; }
+
+    .drawer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .drawer-top span {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .bolt-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .input-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 130px;
+    }
+    .input-field.narrow { flex: 0.6; min-width: 90px; }
+
+    label { font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+
+    input {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: none;
+      box-shadow: var(--shadow-border);
+      color: #fff;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+    input:focus-visible { box-shadow: var(--shadow-border-focus); }
+
+    /* 3. WORKSPACE: CANVAS & SIDEBAR */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 14px;
+      flex: 1;
+      min-height: 640px;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .canvas-panel {
+      position: relative;
+      background: radial-gradient(circle at center, #0a0f1d 0%, #000000 100%);
+      box-shadow: var(--shadow-card);
+      border-radius: 10px;
+      overflow: hidden;
+      height: 650px;
+    }
+
+    #viz { width: 100%; height: 100%; position: relative; }
+
+    .canvas-actions {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 4px;
+      z-index: 10;
+      background: rgba(10, 10, 10, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 4px;
+      border-radius: 6px;
+      box-shadow: var(--shadow-border);
+    }
+    .canvas-actions button {
+      padding: 5px 9px;
+      font-size: 11px;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 4px;
+    }
+    .canvas-actions button:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .canvas-footer {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(10, 10, 10, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 5px 12px;
+      border-radius: 6px;
+      box-shadow: var(--shadow-border);
+      font-size: 12px;
+    }
+    .canvas-footer .count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--accent-club);
+      padding-left: 8px;
+      box-shadow: -1px 0 0 rgba(255, 255, 255, 0.12);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 4. SIDEBAR: INSPECTOR & SETTINGS */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-card);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+    .badge.Player { background: rgba(16, 185, 129, 0.12); color: #34d399; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25); }
+    .badge.Club { background: rgba(0, 112, 243, 0.12); color: #38bdf8; box-shadow: 0 0 0 1px rgba(0, 112, 243, 0.25); }
+    .badge.Competition { background: rgba(139, 92, 246, 0.12); color: #c084fc; box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.25); }
+    .badge.SIMILAR { background: rgba(245, 166, 35, 0.12); color: #fbbf24; box-shadow: 0 0 0 1px rgba(245, 166, 35, 0.25); }
+    .badge.TRANSFERRED_TO { background: rgba(56, 189, 248, 0.12); color: #38bdf8; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25); }
+
+    .node-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .prop-table {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px;
+      background: var(--bg-input);
+      border-radius: 4px;
+      font-size: 12px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+    .prop-k { color: var(--text-secondary); font-size: 11px; }
+    .prop-v { font-weight: 500; color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .controls-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+    }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .toggle-row label { color: var(--text-secondary); cursor: pointer; }
+    .checkbox { accent-color: var(--accent-player); width: 15px; height: 15px; cursor: pointer; }
+
+    .cypher-code {
+      background: var(--bg-input);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #38bdf8;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    .btn-copy {
+      margin-top: 8px;
+      width: 100%;
+      padding: 5px;
+      font-size: 11px;
+      background: #121212;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-border);
+      border-radius: 5px;
+    }
+    .btn-copy:hover { background: #1a1a1a; color: #fff; }
+
+    .legend-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      padding: 4px 0;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. TOP CONSOLE HEADER -->
+  <header class="app-header">
+    <div class="brand-cluster">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 3v18M3 12h18"/>
+        </svg>
+      </div>
+      <div class="brand-meta">
+        <h1>European Football GDS Explorer</h1>
+        <p>Praktikum Basis Data Graf · P05 Graph Data Science</p>
+      </div>
+    </div>
+
+    <!-- PRIMARY QUERY SELECTION TOOLBAR -->
+    <div class="query-toolbar">
+      <div class="select-wrap">
+        <select id="preset" aria-label="Pilih skenario analisis GDS">
+          <optgroup label="1. Ekosistem Fakta & Sentralitas">
+            <option value="facts_overview" selected>1. Ekosistem Klub & Skuad (Degree & Louvain)</option>
+            <option value="facts_realmadrid">1b. Skuad & Koneksi: Real Madrid</option>
+            <option value="facts_mancity">1c. Skuad & Koneksi: Manchester City</option>
+            <option value="facts_barcelona">1d. Skuad & Koneksi: FC Barcelona</option>
+          </optgroup>
+          <optgroup label="2. Node Similarity (Kemiripan Profil Pemain)">
+            <option value="sim_mbappe">2. Rekomendasi Pemain Mirip: Kylian Mbappe (Relasi SIMILAR)</option>
+            <option value="sim_vinicius">2b. Rekomendasi Pemain Mirip: Vinicius Junior</option>
+            <option value="sim_pedri">2c. Rekomendasi Pemain Mirip: Pedri (Skor Jaccard 1.0)</option>
+            <option value="sim_haaland">2d. Rekomendasi Pemain Mirip: Erling Haaland</option>
+          </optgroup>
+          <optgroup label="3. Jaringan Transfer Antar-Klub">
+            <option value="transfer_dortmund">3. Alur Bursa Transfer: Borussia Dortmund</option>
+            <option value="transfer_expensive">3b. Koridor Transfer Bintang (> €50 Juta)</option>
+            <option value="transfer_network">3c. Jaringan Transfer Antar-Klub Elit Eropa</option>
+          </optgroup>
+          <optgroup label="4. Komunitas Louvain">
+            <option value="louvain_clusters">4. Partisi Komunitas: Klub & Liga Domestik</option>
+          </optgroup>
+        </select>
+      </div>
+      <button id="filterBtn" type="button" class="btn-solid" title="Jalankan kueri graf">
+        Tampilkan
+      </button>
+    </div>
+
+    <!-- RIGHT STATUS & METADATA -->
+    <div class="header-aside">
+      <div class="status-badge" id="statusPill">
+        <span id="statusDot" class="dot loading"></span>
+        <span id="modeLabel" style="color: var(--accent-gold);">Belum Tersambung</span>
+      </div>
+
+      <button id="toggleConnectBtn" type="button" class="btn-outline" title="Konfigurasi koneksi Neo4j Bolt">
+        <span id="toggleConnectText">Koneksi Neo4j</span>
+      </button>
+
+      <div class="student-info">
+        <span class="author">Ahmad Ridho</span>
+        <span class="meta">233510100 · TI UIR</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. COLLAPSIBLE NEO4J BOLT CONNECTION DRAWER -->
+  <div id="connectionDrawer" class="bolt-drawer">
+    <div class="drawer-top">
+      <span>Koneksi Neo4j Bolt</span>
+      <button type="button" id="closeDrawerBtn" class="btn-outline" style="padding: 2px 7px; font-size: 11px;">
+        Tutup
+      </button>
+    </div>
+    <form id="connection" class="bolt-form" autocomplete="off">
+      <div class="input-field">
+        <label for="uri">Bolt URI</label>
+        <input id="uri" value="bolt://localhost:7687" required placeholder="bolt://localhost:7687">
+      </div>
+      <div class="input-field narrow">
+        <label for="database">Database</label>
+        <input id="database" value="tugas5" required placeholder="tugas5">
+      </div>
+      <div class="input-field narrow">
+        <label for="user">User</label>
+        <input id="user" value="neo4j" required placeholder="neo4j">
+      </div>
+      <div class="input-field narrow">
+        <label for="password">Password</label>
+        <input id="password" type="password" required placeholder="Password Neo4j...">
+      </div>
+      <button id="connect" type="submit" class="btn-solid">
+        Sambungkan
+      </button>
+    </form>
+  </div>
+
+  <!-- 3. MAIN WORKSPACE (GRAPH CANVAS & SIDEBAR) -->
+  <main class="workspace">
+    <div class="canvas-panel">
+      <div id="viz"></div>
+
+      <!-- FLOATING ACTION CONTROLS -->
+      <div class="canvas-actions">
+        <button id="fitBtn" type="button" disabled title="Posisikan graf agar pas di layar">
+          Pas Layar
+        </button>
+        <button id="stopBtn" type="button" disabled title="Bekukan posisi simpul (Fisika)">
+          Bekukan
+        </button>
+        <button id="resumeBtn" type="button" disabled title="Lanjutkan simulasi fisika">
+          Lanjut
+        </button>
+      </div>
+
+      <!-- FLOATING STATUS BADGE -->
+      <div class="canvas-footer">
+        <span id="statusText">Masukkan password lalu klik 'Sambungkan' untuk memuat graf.</span>
+        <span id="statCount" class="count">0 node · 0 relasi</span>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <!-- ENTITY INSPECTOR -->
+      <div class="card" id="detailCard">
+        <div class="card-title">
+          <span>Inspeksi GDS</span>
+          <span id="detailBadge" class="badge" style="display: none;">LABEL</span>
+        </div>
+        <div id="detailContent">
+          <p id="detailPlaceholder" style="font-size: 12px; color: var(--text-tertiary); line-height: 1.5;">
+            Pilih simpul atau relasi untuk melihat metrik Degree, Komunitas Louvain, dan PageRank.
+          </p>
+          <div id="detailBody" style="display: none;" class="prop-table">
+            <div class="node-title" id="detailName">-</div>
+            <div id="detailProps" class="prop-table"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISUAL CONTROLS -->
+      <div class="card">
+        <div class="card-title">
+          <span>Pengaturan Visual GDS</span>
+        </div>
+        <div class="controls-grid">
+          <div class="toggle-row">
+            <label for="colorMode">Warna Simpul</label>
+            <select id="colorMode" style="width: 140px; padding: 3px 6px; font-size: 11px;">
+              <option value="community" selected>Komunitas Louvain</option>
+              <option value="label">Jenis Label</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <label for="sizeByDegree">Ukuran Berbasis Degree</label>
+            <input type="checkbox" id="sizeByDegree" checked class="checkbox">
+          </div>
+          <div class="toggle-row">
+            <label for="showNames">Label Nama</label>
+            <input type="checkbox" id="showNames" checked class="checkbox">
+          </div>
+          <div class="toggle-row">
+            <label for="showArrows">Arah Panah</label>
+            <input type="checkbox" id="showArrows" checked class="checkbox">
+          </div>
+          <div class="toggle-row">
+            <label for="showEdgeLabels">Label Relasi / Skor</label>
+            <input type="checkbox" id="showEdgeLabels" checked class="checkbox">
+          </div>
+        </div>
+      </div>
+
+      <!-- LEGEND -->
+      <div class="card">
+        <div class="card-title">
+          <span>Legenda</span>
+        </div>
+        <div class="legend-list" id="legendContainer">
+          <div class="legend-item"><span class="legend-dot" style="background:#10b981;"></span><span>Player</span></div>
+          <div class="legend-item"><span class="legend-dot" style="background:#0070f3;"></span><span>Club</span></div>
+          <div class="legend-item"><span class="legend-dot" style="background:#8b5cf6;"></span><span>Competition</span></div>
+          <div class="legend-item"><span class="legend-dot" style="background:#f5a623;"></span><span>Relasi SIMILAR</span></div>
+        </div>
+      </div>
+
+      <!-- CYPHER PREVIEW -->
+      <div class="card">
+        <div class="card-title">
+          <span>Cypher Kueri</span>
+        </div>
+        <div id="cypherQueryBox" class="cypher-code">Pilih preset kueri di atas...</div>
+        <button id="copyQueryBtn" type="button" class="btn-copy">
+          Salin Kueri
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- NEOVIS LIBRARY (Lokal Vendor & CDN Fallback) -->
+  <script src="vendor/neovis-2.1.0.js?v=2"></script>
+  <script>
+    if (!window.NeoVis) {
+      document.write('<script src="https://unpkg.com/neovis.js@2.1.0/dist/neovis.js"><\\/script>');
+    }
+  </script>
+
+  <!-- LOGIKA VISUALISASI GRAF GDS -->
+  <script>
+    function el(id) { return document.getElementById(id); }
+
+    let viz = null;
+    let live = false;
+    let busy = false;
+    let activeKey = 'facts_overview';
+
+    // 1. DEFINISI PRESET KUERI GDS KHUSUS P05 (RETURN path)
+    const PRESETS = {
+      facts_overview: {
+        label: '1. Ekosistem Klub & Skuad (Degree & Louvain)',
+        query: `MATCH path = (p:Player)-[r:PLAYS_FOR]->(c:Club)
+RETURN path LIMIT 45;`
+      },
+      facts_realmadrid: {
+        label: '1b. Skuad & Koneksi: Real Madrid',
+        query: `MATCH path = (p:Player)-[r:PLAYS_FOR]->(c:Club {name: 'Real Madrid'})
+RETURN path;`
+      },
+      facts_mancity: {
+        label: '1c. Skuad & Koneksi: Manchester City',
+        query: `MATCH path = (p:Player)-[r:PLAYS_FOR]->(c:Club {name: 'Manchester City'})
+RETURN path;`
+      },
+      facts_barcelona: {
+        label: '1d. Skuad & Koneksi: FC Barcelona',
+        query: `MATCH path = (p:Player)-[r:PLAYS_FOR]->(c:Club {name: 'FC Barcelona'})
+RETURN path;`
+      },
+      sim_mbappe: {
+        label: '2. Rekomendasi Pemain Mirip: Kylian Mbappe',
+        query: `MATCH path = (p:Player {player_id: 342229})-[r:SIMILAR]->(k:Player)
+RETURN path;`
+      },
+      sim_vinicius: {
+        label: '2b. Rekomendasi Pemain Mirip: Vinicius Junior',
+        query: `MATCH path = (p:Player {player_id: 371998})-[r:SIMILAR]->(k:Player)
+RETURN path;`
+      },
+      sim_pedri: {
+        label: '2c. Rekomendasi Pemain Mirip: Pedri (Skor 1.0)',
+        query: `MATCH path = (p:Player {player_id: 683840})-[r:SIMILAR]->(k:Player)
+RETURN path;`
+      },
+      sim_haaland: {
+        label: '2d. Rekomendasi Pemain Mirip: Erling Haaland',
+        query: `MATCH path = (p:Player {player_id: 418560})-[r:SIMILAR]->(k:Player)
+RETURN path;`
+      },
+      transfer_dortmund: {
+        label: '3. Alur Bursa Transfer: Borussia Dortmund',
+        query: `MATCH path = (c:Club {club_id: 16})-[r:TRANSFERRED_TO]-(target:Club)
+RETURN path LIMIT 25;`
+      },
+      transfer_expensive: {
+        label: '3b. Koridor Transfer Bintang (> €50 Juta)',
+        query: `MATCH path = (from:Club)-[r:TRANSFERRED_TO]->(to:Club)
+WHERE r.fee_in_eur >= 50000000
+RETURN path LIMIT 30;`
+      },
+      transfer_network: {
+        label: '3c. Jaringan Transfer Antar-Klub Elit Eropa',
+        query: `MATCH path = (c1:Club)-[r:TRANSFERRED_TO]->(c2:Club)
+RETURN path LIMIT 40;`
+      },
+      louvain_clusters: {
+        label: '4. Partisi Komunitas: Klub & Liga Domestik',
+        query: `MATCH path = (c:Club)-[r:COMPETES_IN]->(comp:Competition)
+RETURN path;`
+      }
+    };
+
+    // 2. PALET WARNA KOMUNITAS & TIPE LABEL
+    const TYPES = ['Player', 'Club', 'Competition', 'Country', 'Position'];
+    const SHAPES = { Player: 'dot', Club: 'square', Competition: 'diamond', Country: 'triangle', Position: 'hexagon' };
+    const COLORS_LABEL = { Player: '#10b981', Club: '#0070f3', Competition: '#8b5cf6', Country: '#06b6d4', Position: '#f5a623' };
+    const PALETTE_COMMUNITY = ['#10b981', '#0070f3', '#f5a623', '#ec4899', '#8b5cf6', '#06b6d4', '#f97316', '#84cc16', '#14b8a6', '#6366f1'];
+
+    function raw(n) { return n.raw || n; }
+    function props(n) { return raw(n).properties || {}; }
+    function kind(n) { return (raw(n).labels || []).find(x => TYPES.includes(x)) || 'Player'; }
+
+    function setBusy(x) {
+      busy = x;
+      ['preset', 'filterBtn', 'connect'].forEach(id => {
+        const elem = el(id);
+        if (elem) elem.disabled = x;
+      });
+      el('statusDot').className = 'dot ' + (x ? 'loading' : (live ? 'live' : 'loading'));
+    }
+
+    function status(msg, isError = false) {
+      el('statusText').innerHTML = msg;
+      el('statusDot').className = 'dot ' + (isError ? 'error' : (busy ? 'loading' : 'live'));
+    }
+
+    // 3. BASE CONFIG NEOVIS
+    function createConfig() {
+      return {
+        containerId: 'viz',
+        labels: {
+          Player: { label: 'name' },
+          Club: { label: 'name' },
+          Competition: { label: 'name' },
+          Country: { label: 'name' },
+          Position: { label: 'name' }
+        },
+        relationships: {
+          PLAYS_FOR: { label: 'PLAYS_FOR' },
+          COMPETES_IN: { label: 'COMPETES_IN' },
+          TRANSFERRED_TO: { label: 'TRANSFERRED_TO' },
+          SIMILAR: { label: 'SIMILAR' }
+        },
+        visConfig: {
+          physics: {
+            stabilization: { iterations: 120 }
+          },
+          interaction: { hover: true, tooltipDelay: 120 },
+          nodes: {
+            font: { face: 'Geist, system-ui, sans-serif', size: 12, color: '#f8fafc', strokeWidth: 3, strokeColor: '#000000' },
+            borderWidth: 2
+          },
+          edges: {
+            color: { color: '#404040', highlight: '#38bdf8' },
+            width: 1.5,
+            smooth: { enabled: true, type: 'curvedCW', roundness: 0.1 },
+            arrows: { to: { enabled: true, scaleFactor: 0.6 } },
+            font: { size: 10, background: '#0a0a0a', strokeWidth: 0, color: '#a1a1a1' }
+          },
+          layout: { randomSeed: 8 }
+        }
+      };
+    }
+
+    // 4. APLIKASI GAYA VISUAL DINAMIS (DEGREE & LOUVAIN)
+    function styleGraph() {
+      if (!viz?.network || !viz?.nodes || !viz?.edges) return;
+      const showNames = el('showNames') ? el('showNames').checked : true;
+      const showArrows = el('showArrows') ? el('showArrows').checked : true;
+      const showEdgeLabels = el('showEdgeLabels') ? el('showEdgeLabels').checked : true;
+      const sizeByDegree = el('sizeByDegree') ? el('sizeByDegree').checked : true;
+      const colorMode = el('colorMode') ? el('colorMode').value : 'community';
+
+      viz.nodes.update(viz.nodes.get().map(n => {
+        const p = props(n);
+        const l = kind(n);
+        const name = p.name || n.label || 'Node #' + n.id;
+
+        // Warna Simpul: Komunitas Louvain atau Label
+        let c = COLORS_LABEL[l] || '#a1a1a1';
+        if (colorMode === 'community' && p.community !== undefined && p.community !== null) {
+          const commId = Math.abs(Number(p.community));
+          c = PALETTE_COMMUNITY[commId % PALETTE_COMMUNITY.length];
+        }
+
+        // Ukuran Simpul: Berbasis Degree Centrality
+        let nodeSize = 24;
+        if (sizeByDegree && p.degree !== undefined && p.degree !== null) {
+          const deg = Number(p.degree);
+          nodeSize = Math.max(16, Math.min(48, Math.round(deg * 1.3)));
+        } else if (l === 'Club') {
+          nodeSize = 28;
+        }
+
+        return {
+          id: n.id,
+          raw: n.raw || n,
+          label: showNames ? name : '',
+          shape: SHAPES[l] || 'dot',
+          size: nodeSize,
+          color: {
+            background: c,
+            border: '#171717',
+            highlight: { background: c, border: '#f5a623' }
+          },
+          title: `${l}: ${name} (Degree: ${p.degree ?? '-'}, Komunitas: ${p.community ?? '-'})`
+        };
+      }));
+
+      viz.edges.update(viz.edges.get().map(e => {
+        const relType = (e.raw && e.raw.type) || e.label || 'RELASI';
+        const p = (e.raw && e.raw.properties) || {};
+
+        let edgeLabel = '';
+        let edgeColor = '#404040';
+
+        if (relType === 'SIMILAR') {
+          edgeColor = '#f5a623';
+          const score = p.score !== undefined ? Number(p.score).toFixed(2) : '';
+          edgeLabel = showEdgeLabels ? (score ? `Jaccard: ${score}` : 'SIMILAR') : '';
+        } else if (relType === 'TRANSFERRED_TO') {
+          edgeColor = '#38bdf8';
+          const fee = p.fee_in_eur ? `€${(Number(p.fee_in_eur)/1000000).toFixed(1)}M` : '';
+          edgeLabel = showEdgeLabels ? (fee || 'Transfer') : '';
+        } else if (relType === 'PLAYS_FOR') {
+          edgeColor = '#10b981';
+          edgeLabel = showEdgeLabels ? 'PLAYS_FOR' : '';
+        } else if (relType === 'COMPETES_IN') {
+          edgeColor = '#8b5cf6';
+          edgeLabel = showEdgeLabels ? 'COMPETES_IN' : '';
+        }
+
+        return {
+          id: e.id,
+          raw: e.raw || e,
+          from: e.from,
+          to: e.to,
+          label: edgeLabel,
+          color: { color: edgeColor, highlight: '#ffffff' },
+          arrows: { to: { enabled: showArrows, scaleFactor: 0.6 } }
+        };
+      }));
+    }
+
+    // 5. EVENT BINDING & SAFETY WRAPPER (Mencegah Layar Kosong)
+    function bind() {
+      if (viz.edges && !viz.edges._hasSafetyWrapper) {
+        viz.edges._hasSafetyWrapper = true;
+        const origUpdate = viz.edges.update.bind(viz.edges);
+        viz.edges.update = function(data) {
+          function fixEdge(e) {
+            if (!e) return;
+            if (!e.id || e.id === Infinity || e.id === -Infinity || String(e.id).includes('undefined')) {
+              const fromId = (e.from !== undefined && e.from !== null) ? e.from : (e.raw && (e.raw.startNode ?? e.raw.start));
+              const toId = (e.to !== undefined && e.to !== null) ? e.to : (e.raw && (e.raw.endNode ?? e.raw.end));
+              const relType = (e.raw && e.raw.type) || 'RELASI';
+              e.id = `${fromId}_${relType}_${toId}`;
+            }
+          }
+          if (Array.isArray(data)) data.forEach(fixEdge);
+          else if (data) fixEdge(data);
+          return origUpdate(data);
+        };
+      }
+
+      viz.registerOnEvent('completed', (e) => {
+        setBusy(false);
+        styleGraph();
+
+        const nNodes = viz.nodes ? viz.nodes.length : 0;
+        const nEdges = viz.edges ? viz.edges.length : 0;
+        el('statCount').textContent = `${nNodes} node · ${nEdges} relasi`;
+
+        const dbName = el('database').value.trim() || 'tugas5';
+        el('modeLabel').textContent = `LIVE · ${dbName}`;
+        el('modeLabel').style.color = '#10b981';
+
+        status(`Visualisasi siap — ${nNodes} simpul & ${nEdges} relasi berhasil dimuat.`);
+        enableInteraction();
+      });
+
+      viz.registerOnEvent('error', err => {
+        setBusy(false);
+        el('statCount').textContent = 'Error';
+        el('modeLabel').textContent = 'Gagal';
+        el('modeLabel').style.color = '#e00000';
+        status(`Error: ${String(err.error?.message || err.message || err).slice(0, 120)}`, true);
+      });
+    }
+
+    function updateQueryBox() {
+      const p = PRESETS[activeKey];
+      if (p) el('cypherQueryBox').textContent = p.query;
+    }
+
+    // 6. MENJALANKAN KUERI AKTIF
+    function apply() {
+      if (busy) return;
+      activeKey = el('preset').value;
+      updateQueryBox();
+      setBusy(true);
+      resetDetailPanel();
+      status('Mengambil data dari Neo4j...');
+
+      try {
+        if (viz?.network) viz.network.setOptions({ physics: true });
+        const q = PRESETS[activeKey] ? PRESETS[activeKey].query : PRESETS.facts_overview.query;
+        viz.renderWithCypher(q);
+      } catch (err) {
+        setBusy(false);
+        status('Gagal memuat kueri: ' + err.message, true);
+      }
+    }
+
+    // 7. HUBUNGKAN KE DATABASE NEO4J LIVE
+    function handleConnect(event) {
+      if (event) event.preventDefault();
+      const uri = el('uri').value.trim();
+      const pwd = el('password').value;
+      if (!pwd) {
+        alert('Masukkan password database Neo4j Anda.');
+        el('password').focus();
+        return;
+      }
+
+      const dbName = el('database').value.trim() || 'tugas5';
+      status('Menghubungkan ke database ' + dbName + '...');
+
+      const c = createConfig();
+      c.serverDatabase = dbName;
+      c.server_database = dbName;
+      c.neo4j = {
+        serverUrl: uri,
+        serverUser: el('user').value.trim(),
+        serverPassword: pwd,
+        driverConfig: {
+          database: dbName,
+          connectionTimeout: 8000,
+          maxTransactionRetryTime: 5000
+        }
+      };
+
+      try {
+        viz?.network?.destroy();
+        el('viz').innerHTML = '';
+        live = true;
+
+        viz = new NeoVis.default(c);
+        bind();
+        
+        el('connect').textContent = 'Tersambung';
+        el('toggleConnectText').textContent = 'Neo4j Live';
+        el('connectionDrawer').classList.add('hidden');
+
+        // Pastikan busy false agar apply() dapat dieksekusi langsung
+        busy = false;
+        apply();
+      } catch (err) {
+        busy = false;
+        setBusy(false);
+        status('Koneksi gagal: ' + err.message, true);
+      }
+    }
+
+    // 8. DETAIL INSPECTOR
+    function showDetail(event) {
+      if (event.nodes && event.nodes.length) {
+        const nodeId = event.nodes[0];
+        const node = viz.nodes.get(nodeId) || viz.nodes.get(String(nodeId)) || viz.nodes.get(Number(nodeId));
+        if (!node) return;
+        const p = props(node);
+        const l = kind(node);
+
+        el('detailPlaceholder').style.display = 'none';
+        el('detailBody').style.display = 'flex';
+        
+        const badge = el('detailBadge');
+        badge.style.display = 'inline-block';
+        badge.textContent = l;
+        badge.className = 'badge ' + l;
+
+        el('detailName').textContent = p.name || 'Simpul #' + nodeId;
+
+        const propsContainer = el('detailProps');
+        propsContainer.innerHTML = '';
+
+        const degreeVal = p.degree !== undefined ? p.degree : '—';
+        const commVal = p.community !== undefined ? p.community : '—';
+        const pagerankVal = p.pagerank !== undefined ? Number(p.pagerank).toFixed(4) : '—';
+
+        let gdsRows = `
+          <div class="prop-row"><span class="prop-k">Degree Centrality</span><span class="prop-v" style="color:#10b981;">${degreeVal}</span></div>
+          <div class="prop-row"><span class="prop-k">Komunitas Louvain</span><span class="prop-v" style="color:#0070f3;">${commVal}</span></div>
+          <div class="prop-row"><span class="prop-k">PageRank</span><span class="prop-v" style="color:#f5a623;">${pagerankVal}</span></div>
+        `;
+
+        if (l === 'Player') {
+          const mvFormatted = p.market_value_in_eur ? '€' + Number(p.market_value_in_eur).toLocaleString('id-ID') : '—';
+          propsContainer.innerHTML = `
+            <div class="prop-row"><span class="prop-k">ID Pemain</span><span class="prop-v">${p.player_id || '—'}</span></div>
+            <div class="prop-row"><span class="prop-k">Posisi</span><span class="prop-v" style="color:#34d399;">${p.position || '—'}</span></div>
+            <div class="prop-row"><span class="prop-k">Negara</span><span class="prop-v">${p.citizenship || '—'}</span></div>
+            <div class="prop-row"><span class="prop-k">Nilai Pasar</span><span class="prop-v" style="color:#f5a623;">${mvFormatted}</span></div>
+            ${gdsRows}
+          `;
+        } else if (l === 'Club') {
+          propsContainer.innerHTML = `
+            <div class="prop-row"><span class="prop-k">ID Klub</span><span class="prop-v">${p.club_id || '—'}</span></div>
+            <div class="prop-row"><span class="prop-k">Negara</span><span class="prop-v" style="color:#38bdf8;">${p.country || '—'}</span></div>
+            <div class="prop-row"><span class="prop-k">Stadion</span><span class="prop-v">${p.stadium_name || '—'}</span></div>
+            ${gdsRows}
+          `;
+        } else {
+          propsContainer.innerHTML = gdsRows;
+        }
+      } else if (event.edges && event.edges.length) {
+        const edgeId = event.edges[0];
+        const edge = viz.edges.get(edgeId) || viz.edges.get(String(edgeId));
+        if (!edge) return;
+        const fromNode = viz.nodes.get(edge.from);
+        const toNode = viz.nodes.get(edge.to);
+        const fromName = fromNode ? (props(fromNode).name || fromNode.label) : 'Node #' + edge.from;
+        const toName = toNode ? (props(toNode).name || toNode.label) : 'Node #' + edge.to;
+        const relType = (edge.raw && edge.raw.type) || edge.label || 'RELASI';
+        const p = (edge.raw && edge.raw.properties) || {};
+
+        el('detailPlaceholder').style.display = 'none';
+        el('detailBody').style.display = 'flex';
+        
+        const badge = el('detailBadge');
+        badge.style.display = 'inline-block';
+        badge.textContent = relType;
+        badge.className = 'badge ' + relType;
+
+        el('detailName').textContent = relType;
+
+        let extraEdgeRows = '';
+        if (relType === 'SIMILAR') {
+          extraEdgeRows = `<div class="prop-row"><span class="prop-k">Skor Jaccard</span><span class="prop-v" style="color:#f5a623; font-weight:600;">${p.score ? Number(p.score).toFixed(4) : '—'}</span></div>`;
+        } else if (relType === 'TRANSFERRED_TO') {
+          const fee = p.fee_in_eur ? '€' + Number(p.fee_in_eur).toLocaleString('id-ID') : '—';
+          extraEdgeRows = `
+            <div class="prop-row"><span class="prop-k">Pemain Ditransfer</span><span class="prop-v" style="color:#38bdf8;">${p.player_name || '—'}</span></div>
+            <div class="prop-row"><span class="prop-k">Musim</span><span class="prop-v">${p.season || '—'}</span></div>
+            <div class="prop-row"><span class="prop-k">Biaya Transfer</span><span class="prop-v" style="color:#f5a623;">${fee}</span></div>
+          `;
+        }
+
+        el('detailProps').innerHTML = `
+          <div class="prop-row"><span class="prop-k">Asal</span><span class="prop-v">${fromName}</span></div>
+          <div class="prop-row"><span class="prop-k">Arah</span><span class="prop-v">──${relType}──▶</span></div>
+          <div class="prop-row"><span class="prop-k">Tujuan</span><span class="prop-v">${toName}</span></div>
+          ${extraEdgeRows}
+        `;
+      } else {
+        resetDetailPanel();
+      }
+    }
+
+    function resetDetailPanel() {
+      el('detailPlaceholder').style.display = 'block';
+      el('detailBody').style.display = 'none';
+      el('detailBadge').style.display = 'none';
+    }
+
+    function enableInteraction() {
+      el('fitBtn').disabled = false;
+      el('stopBtn').disabled = false;
+      el('resumeBtn').disabled = false;
+      if (viz?.network) {
+        viz.network.off('click');
+        viz.network.on('click', showDetail);
+      }
+    }
+
+    // 9. EVENT LISTENERS
+    el('filterBtn').onclick = apply;
+    el('preset').onchange = () => {
+      activeKey = el('preset').value;
+      updateQueryBox();
+      apply();
+    };
+
+    el('fitBtn').onclick = () => viz?.network?.fit({ animation: { duration: 400, easingFunction: 'easeInOutQuad' } });
+    el('stopBtn').onclick = () => {
+      viz?.network?.setOptions({ physics: false });
+      status(el('statusText').textContent + ' <em>(Fisika dibekukan)</em>');
+    };
+    el('resumeBtn').onclick = () => {
+      viz?.network?.setOptions({ physics: true });
+      status('<em>Fisika aktif.</em>');
+    };
+
+    el('toggleConnectBtn').onclick = () => el('connectionDrawer').classList.toggle('hidden');
+    el('closeDrawerBtn').onclick = () => el('connectionDrawer').classList.add('hidden');
+
+    el('copyQueryBtn').onclick = () => {
+      const q = el('cypherQueryBox').textContent.trim();
+      navigator.clipboard.writeText(q).then(() => {
+        el('copyQueryBtn').textContent = 'Disalin';
+        setTimeout(() => { el('copyQueryBtn').textContent = 'Salin Kueri'; }, 1600);
+      });
+    };
+
+    ['colorMode', 'sizeByDegree', 'showNames', 'showArrows', 'showEdgeLabels'].forEach(id => {
+      const elem = el(id);
+      if (elem) elem.onchange = () => styleGraph();
+    });
+
+    el('connection').onsubmit = handleConnect;
+    updateQueryBox();
+  </script>
+</body>
+</html>

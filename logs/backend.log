@@ -1,0 +1,5 @@
+
+GraphRAG Dinamis [hybrid], port 5067, database: neo4j
+
+ * Serving Flask app 'app'
+ * Debug mode: off
