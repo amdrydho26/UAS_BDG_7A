@@ -10,6 +10,9 @@ export const NODE_PALETTE: Record<string, string> = {
   CPMK: '#78d9ec',
   Pertemuan: '#7dd3c7',
   Pustaka: '#ffb86b',
+  Kurikulum: '#b2a3f3',
+  SemesterKurikulum: '#97c9fa',
+  SlotPilihan: '#ffc780',
 }
 
 const SHAPE_PALETTE: Record<string, string> = {
@@ -65,14 +68,28 @@ type SafeEdgeCollection = GraphCollection<GraphEdge> & {
   _hasSafetyWrapper?: boolean
 }
 
+interface GraphPoint {
+  x: number
+  y: number
+}
+
 interface GraphNetwork {
   on(
     event: string,
     callback: (params: { nodes?: Array<string | number> }) => void,
   ): void
+  once(event: 'stabilizationIterationsDone', callback: () => void): void
   fit(options?: Record<string, unknown>): void
+  getBoundingBox(nodeId: GraphNode['id']):
+    | { left: number; right: number; top: number; bottom: number }
+    | undefined
   getScale?(): number
-  moveTo?(options: { scale?: number; animation?: Record<string, unknown> }): void
+  moveTo?(options: {
+    position?: GraphPoint
+    offset?: GraphPoint
+    scale?: number
+    animation?: false | Record<string, unknown>
+  }): void
   selectNodes?(nodeIds: Array<string | number>): void
   unselectAll?(): void
   setOptions(options: Record<string, unknown>): void
@@ -145,6 +162,9 @@ function buildInspection(node: GraphNode): InspectPayload {
       add('SKS', props.total_sks)
       add('Jenis', props.jenis_mk)
       add('Smt', props.semester)
+      if (props.kode_kurikulum) add('Kode kurikulum', props.kode_kurikulum)
+      if (props.kategori_kurikulum) add('Kategori kurikulum', props.kategori_kurikulum)
+      if (props.catatan_kurikulum) add('Catatan kurikulum', props.catatan_kurikulum)
       break
     case 'Dosen':
       add('Nama', props.nama_dosen)
@@ -179,6 +199,17 @@ function buildInspection(node: GraphNode): InspectPayload {
     case 'Pustaka':
       add('Referensi', props.referensi ?? props.name)
       break
+    case 'Kurikulum':
+      add('Nama', props.name)
+      add('Total SKS', props.total_sks)
+      add('Sumber', props.sumber)
+      break
+    case 'SemesterKurikulum':
+    case 'SlotPilihan':
+      add('Kurikulum', props.tahun)
+      add('Semester', props.nomor ?? props.semester)
+      add('SKS', props.total_sks)
+      break
     default:
       break
   }
@@ -186,7 +217,7 @@ function buildInspection(node: GraphNode): InspectPayload {
   return { label, fields }
 }
 
-function styleGraph(viz: NeoVisInstance, activeLabel: string | null = null) {
+function styleGraph(viz: NeoVisInstance, accent: string, activeLabel: string | null = null) {
   if (!viz.network || !viz.nodes || !viz.edges) return
 
   viz.nodes.update(
@@ -263,8 +294,8 @@ function styleGraph(viz: NeoVisInstance, activeLabel: string | null = null) {
         label: relType,
         color: {
           color: focused ? 'rgba(148, 163, 184, 0.26)' : 'rgba(203, 213, 225, 0.42)',
-          highlight: focused ? 'rgba(203, 213, 225, 0.45)' : '#8ab4f8',
-          hover: focused ? 'rgba(203, 213, 225, 0.45)' : '#8ab4f8',
+          highlight: focused ? 'rgba(203, 213, 225, 0.45)' : accent,
+          hover: focused ? 'rgba(203, 213, 225, 0.45)' : accent,
         },
         font: {
           size: 10,
@@ -279,6 +310,46 @@ function styleGraph(viz: NeoVisInstance, activeLabel: string | null = null) {
   )
 }
 
+function fitGraph(viz: NeoVisInstance, container: HTMLElement, animate = true) {
+  const { network, nodes } = viz
+  if (!network || !nodes?.length) return
+
+  const animation = animate && { duration: 360, easingFunction: 'easeInOutQuad' }
+  if (window.matchMedia('(max-width: 980px)').matches) {
+    network.fit({ animation })
+    return
+  }
+
+  network.redraw?.()
+  const canvas = container.querySelector('canvas')
+  if (!canvas?.clientWidth || !canvas.clientHeight) return
+
+  let left = Infinity
+  let right = -Infinity
+  let top = Infinity
+  let bottom = -Infinity
+
+  for (const node of nodes.get()) {
+    const box = network.getBoundingBox(node.id)
+    if (!box) continue
+    left = Math.min(left, box.left)
+    right = Math.max(right, box.right)
+    top = Math.min(top, box.top)
+    bottom = Math.max(bottom, box.bottom)
+  }
+
+  if (![left, right, top, bottom].every(Number.isFinite)) return
+
+  const fitWidth = canvas.clientWidth / 2
+  const scale = Math.min(1, fitWidth / (1.1 * (right - left)), canvas.clientHeight / (1.1 * (bottom - top)))
+  network.moveTo?.({
+    position: { x: (left + right) / 2, y: (top + bottom) / 2 },
+    offset: { x: fitWidth / 2, y: 0 },
+    scale,
+    animation,
+  })
+}
+
 export function mountGraph(options: MountOptions): GraphHandle | null {
   const { containerId, cypher, config, onStats, onError, onInspect, onDraw } = options
   const container = document.getElementById(containerId)
@@ -286,6 +357,7 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
 
   if (!container || !NeoVis?.default) return null
 
+  const accent = getComputedStyle(container).getPropertyValue('--accent').trim()
   container.innerHTML = ''
 
   const graphConfig = {
@@ -312,6 +384,9 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
       CPMK: { label: 'name' },
       Pertemuan: { label: 'name' },
       Pustaka: { label: 'name' },
+      Kurikulum: { label: 'name' },
+      SemesterKurikulum: { label: 'name' },
+      SlotPilihan: { label: 'name' },
     },
     relationships: {
       BAGIAN_DARI: { label: 'BAGIAN_DARI' },
@@ -325,10 +400,14 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
       MEMILIKI_CPMK: { label: 'MEMILIKI_CPMK' },
       MEMILIKI_PERTEMUAN: { label: 'MEMILIKI_PERTEMUAN' },
       MEREFERENSI: { label: 'MEREFERENSI' },
+      MEMILIKI_SEMESTER: { label: 'MEMILIKI_SEMESTER' },
+      MEMUAT_MK: { label: 'MEMUAT_MK' },
+      MEMILIKI_SLOT_PILIHAN: { label: 'MEMILIKI_SLOT_PILIHAN' },
+      MENAWARKAN_OPSI: { label: 'MENAWARKAN_OPSI' },
     },
     visConfig: {
       physics: {
-        stabilization: { iterations: 100 },
+        stabilization: { iterations: 100, fit: false },
       },
       interaction: { hover: true, tooltipDelay: 100 },
       nodes: {
@@ -349,7 +428,7 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
         },
       },
       edges: {
-        color: { color: 'rgba(203, 213, 225, 0.42)', highlight: '#8ab4f8', hover: '#8ab4f8' },
+        color: { color: 'rgba(203, 213, 225, 0.42)', highlight: accent, hover: accent },
         width: 1.5,
         smooth: { enabled: true, type: 'curvedCW', roundness: 0.1 },
         arrows: { to: { enabled: true, scaleFactor: 0.65 } },
@@ -367,6 +446,7 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
 
   try {
     const viz = new NeoVis.default(graphConfig) as NeoVisInstance
+    let disposed = false
 
     const edges = viz.edges
     if (edges && !edges._hasSafetyWrapper) {
@@ -398,7 +478,12 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
     }
 
     viz.registerOnEvent('completed', () => {
-      styleGraph(viz)
+      if (disposed) {
+        viz.network?.destroy?.()
+        return
+      }
+
+      styleGraph(viz, accent)
       onStats({
         nodes: viz.nodes?.length ?? 0,
         edges: viz.edges?.length ?? 0,
@@ -407,6 +492,8 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
       // vis-network repaints into its <canvas> without touching the DOM,
       // so the glass shader has to be nudged whenever pixels land there.
       if (onDraw) viz.network?.on('afterDrawing', () => onDraw())
+
+      viz.network?.once('stabilizationIterationsDone', () => fitGraph(viz, container, false))
 
       viz.network?.on('click', (params) => {
         if (!params.nodes?.length) {
@@ -420,14 +507,13 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
       })
     })
 
-    viz.registerOnEvent('error', () => onError())
+    viz.registerOnEvent('error', () => {
+      if (!disposed) onError()
+    })
     viz.renderWithCypher(cypher)
 
     return {
-      fit: () =>
-        viz.network?.fit({
-          animation: { duration: 360, easingFunction: 'easeInOutQuad' },
-        }),
+      fit: () => fitGraph(viz, container),
       zoomIn: () => {
         const current = viz.network?.getScale?.() ?? 1
         viz.network?.moveTo?.({
@@ -445,10 +531,11 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
       freeze: () => viz.network?.setOptions({ physics: false }),
       resume: () => viz.network?.setOptions({ physics: true }),
       highlightLabel: (label: string | null) => {
-        styleGraph(viz, label)
+        styleGraph(viz, accent, label)
       },
       redraw: () => viz.network?.redraw?.(),
       destroy: () => {
+        disposed = true
         try {
           viz.network?.destroy?.()
         } catch {

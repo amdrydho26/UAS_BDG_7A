@@ -2,38 +2,30 @@ import {
   BookIcon,
   CalendarIcon,
   ChevronRightIcon,
-  DatabaseIcon,
-  LayersIcon,
   RouteIcon,
   SearchIcon,
-  SparkleIcon,
-  BoltIcon,
 } from './icons'
 
 const SUGGESTIONS = [
   {
     icon: CalendarIcon,
-    tone: 'blue',
     title: 'Jadwal kuliah kelas 7B hari Senin',
     sub: 'Periksa jam, ruangan, dan dosen pengampu',
   },
   {
     icon: RouteIcon,
-    tone: 'violet',
     title: 'Prasyarat berjenjang Basis Data Graf',
     sub: 'Telusuri rantai prasyarat dari semester awal',
   },
   {
     icon: BookIcon,
-    tone: 'green',
     title: 'Materi minggu ke-6 Basis Data Graf',
     sub: 'Cek topik bahan kajian dan metode pada RPS',
   },
   {
     icon: SearchIcon,
-    tone: 'amber',
     title: 'Neural network untuk deteksi objek',
-    sub: 'Pencarian semantik Vector Index pada RPS',
+    sub: 'Cari materi terkait dalam RPS',
   },
 ]
 
@@ -44,10 +36,6 @@ interface WelcomeProps {
 export default function Welcome({ onSelect }: WelcomeProps) {
   return (
     <div className="welcome">
-      <div className="welcome-mark">
-        <SparkleIcon />
-      </div>
-
       <div className="welcome-copy">
         <h1>Halo, mau telusuri apa?</h1>
         <p>
@@ -66,7 +54,7 @@ export default function Welcome({ onSelect }: WelcomeProps) {
               key={item.title}
               onClick={() => onSelect(item.title)}
             >
-              <span className={`suggestion-icon tone-${item.tone}`}>
+              <span className="suggestion-icon">
                 <Icon />
               </span>
               <span className="suggestion-copy">
@@ -77,20 +65,6 @@ export default function Welcome({ onSelect }: WelcomeProps) {
             </button>
           )
         })}
-      </div>
-
-      <div className="welcome-stack">
-        <span>
-          <DatabaseIcon /> Neo4j
-        </span>
-        <span className="dot-sep" />
-        <span>
-          <BoltIcon /> Groq
-        </span>
-        <span className="dot-sep" />
-        <span>
-          <LayersIcon /> Vector Index
-        </span>
       </div>
     </div>
   )

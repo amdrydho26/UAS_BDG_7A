@@ -9,12 +9,15 @@ from core import (APP_VERSION, DB, MODEL, MAX_ROWS, PublicError, get_driver,
                   inspect_schema, generate_cypher, execute_generated,
                   answer_question, redact, to_visual_cypher,
                   build_vector_visual_cypher, check_groq_status, read_db)
+from curriculum import curriculum_lookup, run_curriculum_lookup
+from schedule import format_course_choices, format_schedule, read_schedule, resolve_schedule_course, schedule_query
 
 MODE = 'hybrid'
-PORT = int(os.getenv('APP_PORT', '5061'))
+PORT = int(os.getenv('APP_PORT', '5067'))
 ROOT = Path(__file__).parent
 FRONTEND_DIST = ROOT.parent / 'frontend' / 'dist'
 app = Flask(__name__, static_folder=str(FRONTEND_DIST), static_url_path='')
+app.config['TRUSTED_HOSTS'] = ['127.0.0.1', 'localhost', '[::1]']
 
 if MODE == 'hybrid':
     from vector_store import cache_status, search_vectors, build_index
@@ -41,16 +44,18 @@ def favicon():
 
 @app.get('/api/neo4j-config')
 def neo4j_config():
-    """Return Neo4j connection info for the browser NeoVis client (read-only, no write ops)."""
+    """Pass the local Neo4j connection to the browser NeoVis client."""
     uri = os.getenv('NEO4J_URI', 'bolt://127.0.0.1:7687')
     if uri.startswith('neo4j://'):
         uri = uri.replace('neo4j://', 'bolt://')
-    return jsonify(
+    response = jsonify(
         serverUrl=uri,
         serverUser=os.getenv('NEO4J_USERNAME', 'neo4j'),
         serverPassword=os.getenv('NEO4J_PASSWORD', ''),
         database=os.getenv('NEO4J_DATABASE', 'neo4j')
     )
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 @app.get('/api/health')
@@ -119,24 +124,14 @@ def _parse_question() -> str:
     return question
 
 
-def _ask_pipeline(question: str):
-    """Yield live execution steps followed by the final Hybrid GraphRAG payload."""
-    yield {'type': 'step', 'id': 1, 'label': 'Memeriksa skema graf Neo4j', 'state': 'active'}
-    schema = inspect_schema()
-    yield {'type': 'step', 'id': 1, 'label': 'Memeriksa skema graf Neo4j', 'state': 'done'}
-
-    yield {'type': 'step', 'id': 2, 'label': 'Menerjemahkan pertanyaan ke kueri Cypher', 'state': 'active'}
-    cypher = generate_cypher(question, schema)
-    yield {'type': 'step', 'id': 2, 'label': 'Menerjemahkan pertanyaan ke kueri Cypher', 'state': 'done'}
-
-    yield {'type': 'step', 'id': 3, 'label': 'Menjalankan kueri graf & pencarian semantik', 'state': 'active'}
+def _execute_with_retry(question: str, schema: dict, cypher: str) -> tuple[str, list[dict]]:
     try:
-        raw_rows = execute_generated(cypher)
+        return cypher, execute_generated(cypher)
     except Exception as exc:
         feedback = f'{type(exc).__name__}: {str(exc)[:260]}'
         try:
             cypher = generate_cypher(question, schema, correction=feedback)
-            raw_rows = execute_generated(cypher)
+            return cypher, execute_generated(cypher)
         except PublicError:
             raise
         except Exception as second:
@@ -146,33 +141,70 @@ def _ask_pipeline(question: str):
                 422,
             ) from second
 
-    rows = redact(raw_rows)
-    vector_rows = []
-    if MODE == 'hybrid':
-        try:
-            vector_rows = search_vectors(question)
-        except Exception as exc:
-            raise PublicError(
-                'Vector Search belum siap: '
-                f'{type(exc).__name__}: {str(exc)[:280]}. '
-                'Jalankan scripts/import_rps.cypher di Neo4j Browser.',
-                503,
-            ) from exc
-    yield {
-        'type': 'step',
-        'id': 3,
-        'label': f'Menjalankan kueri graf & pencarian semantik ({len(rows)} graf, {len(vector_rows)} vektor)',
-        'state': 'done',
-    }
 
-    yield {'type': 'step', 'id': 4, 'label': 'Menyusun jawaban terverifikasi', 'state': 'active'}
-    answer = answer_question(question, cypher, rows, vector_rows)
+def _ask_pipeline(question: str):
+    """Yield live execution steps followed by the final Hybrid GraphRAG payload."""
+    yield {'type': 'step', 'id': 1, 'label': 'Memeriksa skema graf Neo4j', 'state': 'active'}
+    schema = inspect_schema()
+    yield {'type': 'step', 'id': 1, 'label': 'Memeriksa skema graf Neo4j', 'state': 'done'}
+
+    yield {'type': 'step', 'id': 2, 'label': 'Menyiapkan kueri Neo4j', 'state': 'active'}
+    lookup = resolve_schedule_course(question, schema)
+    curriculum = curriculum_lookup(question, schema) if not lookup else None
+    schedule_match = (lookup.course, lookup.section, lookup.meeting_type) if lookup and lookup.course else None
+    if lookup:
+        cypher = schedule_query(*schedule_match) if schedule_match else ''
+        query_label = 'Mencocokkan nama atau kode mata kuliah di Neo4j'
+    elif curriculum:
+        cypher = curriculum[0]
+        query_label = 'Menyiapkan kueri kurikulum'
+    else:
+        cypher = generate_cypher(question, schema)
+        query_label = 'Menerjemahkan pertanyaan ke kueri Cypher'
+    yield {'type': 'step', 'id': 2, 'label': query_label, 'state': 'done'}
+
+    rows = []
+    vector_rows = []
+    if cypher:
+        lookup_label = ('Menjalankan kueri jadwal' if lookup else 'Menjalankan kueri kurikulum'
+                        if curriculum else 'Menjalankan kueri graf & pencarian semantik')
+        yield {'type': 'step', 'id': 3, 'label': lookup_label, 'state': 'active'}
+        if schedule_match:
+            raw_rows = read_schedule(*schedule_match)
+        elif curriculum:
+            cypher, raw_rows, curriculum_answer = run_curriculum_lookup(curriculum)
+        else:
+            cypher, raw_rows = _execute_with_retry(question, schema, cypher)
+        rows = redact(raw_rows)
+        if MODE == 'hybrid' and not (lookup or curriculum):
+            try:
+                vector_rows = search_vectors(question)
+            except Exception as exc:
+                raise PublicError(
+                    'Vector Search belum siap: '
+                    f'{type(exc).__name__}: {str(exc)[:280]}. '
+                    'Jalankan scripts/import_rps.cypher di Neo4j Browser.',
+                    503,
+                ) from exc
+        counts = f'{len(rows)} hasil' if lookup or curriculum else f'{len(rows)} graf, {len(vector_rows)} vektor'
+        yield {'type': 'step', 'id': 3, 'label': f'{lookup_label} ({counts})', 'state': 'done'}
+
+    answer_step = 4 if cypher else 3
+    yield {'type': 'step', 'id': answer_step, 'label': 'Menyusun jawaban', 'state': 'active'}
+    if schedule_match:
+        answer = format_schedule(*schedule_match, rows)
+    elif lookup:
+        answer = format_course_choices(lookup)
+    elif curriculum:
+        answer = curriculum_answer
+    else:
+        answer = answer_question(question, cypher, rows, vector_rows)
     visual_cypher = (
         to_visual_cypher(cypher)
         if rows
         else (build_vector_visual_cypher(vector_rows) if vector_rows else to_visual_cypher(cypher))
     )
-    yield {'type': 'step', 'id': 4, 'label': 'Menyusun jawaban terverifikasi', 'state': 'done'}
+    yield {'type': 'step', 'id': answer_step, 'label': 'Menyusun jawaban', 'state': 'done'}
 
     yield {
         'type': 'result',
@@ -234,6 +266,11 @@ def not_found(exc):
 @app.errorhandler(PublicError)
 def public_error(exc):
     return jsonify(error=str(exc)), exc.status
+
+
+@app.errorhandler(400)
+def bad_request(exc):
+    return jsonify(error='Permintaan tidak valid.'), 400
 
 
 @app.errorhandler(Exception)

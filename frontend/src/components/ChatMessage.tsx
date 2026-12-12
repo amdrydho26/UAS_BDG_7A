@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import Accessories from './Accessories'
 import AnswerProse from './AnswerProse'
 import ProcessCard from './ProcessCard'
-import { CheckIcon, CopyIcon, GraphIcon, SparkleIcon } from './icons'
+import { GraphIcon } from './icons'
 import type { ChatMessage as ChatMessageType } from '../lib/types'
 
 interface ChatMessageProps {
@@ -12,8 +11,6 @@ interface ChatMessageProps {
 }
 
 export default function ChatMessage({ message, graphActive, onShowGraph }: ChatMessageProps) {
-  const [copied, setCopied] = useState(false)
-
   if (message.kind === 'user') {
     return (
       <div className="msg user" id={`msg-${message.id}`}>
@@ -22,69 +19,24 @@ export default function ChatMessage({ message, graphActive, onShowGraph }: ChatM
     )
   }
 
-  const copyAnswer = async () => {
-    if (!message.result?.answer) return
-    try {
-      await navigator.clipboard.writeText(message.result.answer)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      setCopied(false)
-    }
-  }
-
   return (
     <div className="msg ai" id={`msg-${message.id}`}>
-      <div className="ai-head">
-        <span className="ai-avatar">
-          <SparkleIcon />
-        </span>
-        <span className="ai-name">GraphRAG</span>
-        <span className="ai-tag">Hybrid</span>
+      {message.result && <AnswerProse markdown={message.result.answer} />}
 
-        {message.result && (
-          <div className="ai-actions">
-            <button
-              type="button"
-              className={`msg-action ${copied ? 'copied' : ''}`}
-              onClick={copyAnswer}
-              title="Salin jawaban"
-              aria-label="Salin jawaban"
-            >
-              {copied ? <CheckIcon /> : <CopyIcon />}
-              <span>{copied ? 'Disalin' : 'Salin'}</span>
-            </button>
+      {(message.result?.visual_cypher || message.result?.cypher) && !graphActive && (
+        <button type="button" className="graph-link" onClick={() => onShowGraph(message.id)}>
+          <GraphIcon />
+          <span>Lihat graf</span>
+        </button>
+      )}
 
-            <button
-              type="button"
-              className={`graph-link ${graphActive ? 'active' : ''}`}
-              onClick={() => onShowGraph(message.id)}
-            >
-              <GraphIcon />
-              <span>{graphActive ? 'Di kanvas' : 'Lihat graf'}</span>
-            </button>
-          </div>
-        )}
-      </div>
+      <ProcessCard status={message.status} steps={message.steps} activeLabel={message.activeLabel} />
 
-      <div className="ai-body">
-        <ProcessCard
-          status={message.status}
-          steps={message.steps}
-          activeLabel={message.activeLabel}
-        />
+      {message.status === 'error' && message.error && (
+        <p className="error-note">{message.error}</p>
+      )}
 
-        {message.status === 'error' && message.error && (
-          <p className="error-note">{message.error}</p>
-        )}
-
-        {message.result && (
-          <>
-            <AnswerProse markdown={message.result.answer} />
-            <Accessories result={message.result} />
-          </>
-        )}
-      </div>
+      {message.result?.cypher && <Accessories result={message.result} />}
     </div>
   )
 }

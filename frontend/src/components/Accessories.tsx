@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AskResult, VectorRow } from '../lib/types'
-import { CheckIcon, ChevronDownIcon, CopyIcon } from './icons'
+import { ChevronDownIcon } from './icons'
 
 function formatCell(value: unknown): string {
   if (value === null || value === undefined) return '—'
@@ -99,21 +99,10 @@ export default function Accessories({ result }: AccessoriesProps) {
   const [cypherOpen, setCypherOpen] = useState(false)
   const [dataOpen, setDataOpen] = useState(false)
   const [vectorOpen, setVectorOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
 
   const rows = result.evidence ?? []
   const vectorRows = result.vector_evidence ?? []
   const count = result.result_count ?? rows.length
-
-  const copyCypher = async () => {
-    try {
-      await navigator.clipboard.writeText(result.cypher)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      setCopied(false)
-    }
-  }
 
   return (
     <div className="extras">
@@ -125,16 +114,6 @@ export default function Accessories({ result }: AccessoriesProps) {
         <div className="extra-body">
           <div className="code-wrap">
             <pre className="code-block">{result.cypher}</pre>
-            <button
-              type="button"
-              className={`copy-btn ${copied ? 'copied' : ''}`}
-              onClick={copyCypher}
-              title={copied ? 'Kueri tersalin' : 'Salin kueri Cypher'}
-              aria-label={copied ? 'Kueri tersalin' : 'Salin kueri Cypher'}
-            >
-              {copied ? <CheckIcon /> : <CopyIcon />}
-              <span>{copied ? 'Tersalin' : 'Salin'}</span>
-            </button>
           </div>
         </div>
       </div>

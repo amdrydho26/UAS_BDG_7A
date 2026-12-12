@@ -24,16 +24,6 @@ export const CHAT_GLASS_CONFIG = JSON.stringify({
   shadowOffsetY: 8,
 })
 
-export const STATUS_GLASS_CONFIG = JSON.stringify({
-  ...shared,
-  blurAmount: 0.16,
-  cornerRadius: 16,
-  zRadius: 18,
-  tintStrength: 0.08,
-  shadowSpread: 10,
-  shadowOffsetY: 4,
-})
-
 let activeGlass: LiquidGlass | null = null
 let generation = 0
 

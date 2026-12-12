@@ -22,8 +22,11 @@ export async function fetchNeo4jConfig(): Promise<Neo4jConfig | null> {
   }
 }
 
-export async function fetchStatus(): Promise<SystemStatus> {
-  const response = await fetch('/api/status')
+export async function fetchStatus(force = false, signal?: AbortSignal): Promise<SystemStatus> {
+  const response = await fetch(force ? '/api/status?refresh=1' : '/api/status', {
+    cache: 'no-store',
+    signal,
+  })
   if (!response.ok) {
     throw new Error(await readError(response))
   }

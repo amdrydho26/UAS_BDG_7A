@@ -4,8 +4,8 @@ import { BoltIcon, DatabaseIcon, LayersIcon, RefreshIcon } from './icons'
 interface StatusStripProps {
   status: SystemStatus | null
   statusError: boolean
-  refreshing?: boolean
-  onRefresh?: () => void
+  refreshing: boolean
+  onRefresh: () => void
 }
 
 type Tone = 'ok' | 'bad' | 'warn' | 'idle'
@@ -13,7 +13,7 @@ type Tone = 'ok' | 'bad' | 'warn' | 'idle'
 export default function StatusStrip({
   status,
   statusError,
-  refreshing = false,
+  refreshing,
   onRefresh,
 }: StatusStripProps) {
   const vectorState = status?.vector?.state
@@ -59,38 +59,35 @@ export default function StatusStrip({
 
   return (
     <section className="status-strip" aria-label="Status sistem">
-      <div className="status-cells">
-        {cells.map((cell) => {
-          const Icon = cell.icon
-          return (
-            <div className={`status-cell ${cell.tone}`} key={cell.key} title={cell.hint}>
-              <span className="status-icon">
-                <Icon />
+      {cells.map((cell) => {
+        const Icon = cell.icon
+        return (
+          <div className={`status-cell ${cell.tone}`} key={cell.key} title={cell.hint}>
+            <span className="status-icon">
+              <Icon />
+            </span>
+            <span className="status-meta">
+              <span className="status-label">{cell.label}</span>
+              <span className={`status-value ${cell.tone}`}>
+                <span className="status-dot" aria-hidden="true" />
+                <span className="status-text">{cell.value}</span>
               </span>
-              <span className="status-meta">
-                <span className="status-label">{cell.label}</span>
-                <span className={`status-value ${cell.tone}`}>
-                  <span className="status-dot" aria-hidden="true" />
-                  <span className="status-text">{cell.value}</span>
-                </span>
-              </span>
-            </div>
-          )
-        })}
-      </div>
+            </span>
+          </div>
+        )
+      })}
 
-      {onRefresh && (
-        <button
-          type="button"
-          className={`status-refresh ${refreshing ? 'is-spinning' : ''}`}
-          onClick={onRefresh}
-          disabled={refreshing}
-          title="Muat ulang status sistem"
-          aria-label="Muat ulang status sistem"
-        >
-          <RefreshIcon />
-        </button>
-      )}
+      <button
+        type="button"
+        className={`status-refresh ${refreshing ? 'is-spinning' : ''}`}
+        onClick={onRefresh}
+        disabled={refreshing}
+        aria-busy={refreshing}
+        title="Muat ulang status sistem"
+        aria-label="Muat ulang status sistem"
+      >
+        <RefreshIcon />
+      </button>
     </section>
   )
 }

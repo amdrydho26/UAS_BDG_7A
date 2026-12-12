@@ -87,10 +87,6 @@ export default function Composer({ value, busy, onChange, onSubmit, onNewChat }:
           </button>
         </div>
       </form>
-
-      <p className="composer-note">
-        GraphRAG menyusun jawaban dari fakta graf Neo4j dan konteks RPS.
-      </p>
     </div>
   )
 }

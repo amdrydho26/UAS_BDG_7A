@@ -126,7 +126,7 @@ if (Test-Path $venvPython) {
     throw 'Python tidak ditemukan di PATH. Install Python 3.10+ terlebih dahulu.'
   }
 
-  & $pythonCommand.Source -c "import flask, neo4j, groq, dotenv, fastembed" 2>$null
+  & $pythonCommand.Source -c "import flask, neo4j, groq, dotenv, fastembed, openpyxl; assert 'TRUSTED_HOSTS' in flask.Flask.default_config" 2>$null
   if ($LASTEXITCODE -eq 0) {
     $pythonExe = $pythonCommand.Source
     Write-Host '[OK] Dependency Python sistem sudah lengkap; memakai Python sistem.' -ForegroundColor Green
@@ -145,7 +145,7 @@ if ($pythonExe -eq $venvPython) {
   $marker = Join-Path $AppDir '.venv\.requirements-installed'
   $needsInstall = -not (Test-Path $marker)
 
-  & $venvPython -c "import flask, neo4j, groq, dotenv, fastembed" 2>$null
+  & $venvPython -c "import flask, neo4j, groq, dotenv, fastembed, openpyxl; assert 'TRUSTED_HOSTS' in flask.Flask.default_config" 2>$null
   if ($LASTEXITCODE -ne 0) {
     $needsInstall = $true
   }
@@ -175,12 +175,12 @@ if (-not $npmCommand) {
 $npmExe = $npmCommand.Source
 
 if (-not (Test-Path (Join-Path $FrontendDir 'node_modules'))) {
-  Write-Host 'node_modules belum ada; menjalankan npm install...' -ForegroundColor Yellow
+  Write-Host 'node_modules belum ada; menjalankan npm ci...' -ForegroundColor Yellow
   Push-Location $FrontendDir
   try {
-    & $npmExe install
+    & $npmExe ci
     if ($LASTEXITCODE -ne 0) {
-      throw 'npm install gagal.'
+      throw 'npm ci gagal.'
     }
   } finally {
     Pop-Location

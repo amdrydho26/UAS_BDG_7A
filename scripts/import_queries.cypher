@@ -41,6 +41,9 @@ FOR (r:Ruangan) REQUIRE r.kode_ruangan IS UNIQUE;
 CREATE CONSTRAINT unique_jadwal IF NOT EXISTS
 FOR (j:Jadwal) REQUIRE j.jadwal_id IS UNIQUE;
 
+CREATE FULLTEXT INDEX matakuliahIndex IF NOT EXISTS
+FOR (m:Matakuliah) ON EACH [m.nama_mk];
+
 
 // ------------------------------------------------------------------------------
 // BAGIAN 2: LOAD DATA NODE

@@ -19,15 +19,6 @@ function Stroke({ children, ...props }: IconProps) {
   )
 }
 
-export function SparkleIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
-      <path d="M12 2.6c.5 4.8 2.1 6.9 6.9 7.4-4.8.5-6.4 2.6-6.9 7.4-.5-4.8-2.1-6.9-6.9-7.4 4.8-.5 6.4-2.6 6.9-7.4Z" />
-      <path d="M19 13.6c.3 2.6 1.1 3.7 3.6 4-2.5.3-3.3 1.4-3.6 4-.3-2.6-1.1-3.7-3.6-4 2.5-.3 3.3-1.4 3.6-4Z" opacity=".75" />
-    </svg>
-  )
-}
-
 export function CalendarIcon(props: IconProps) {
   return (
     <Stroke {...props}>
@@ -110,15 +101,6 @@ export function CloseIcon(props: IconProps) {
   return (
     <Stroke {...props}>
       <path d="m6 6 12 12M18 6 6 18" />
-    </Stroke>
-  )
-}
-
-export function CopyIcon(props: IconProps) {
-  return (
-    <Stroke {...props}>
-      <rect x="9" y="9" width="11" height="11" rx="2.5" />
-      <path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4H6.5A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9" />
     </Stroke>
   )
 }

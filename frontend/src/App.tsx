@@ -9,7 +9,6 @@ import { ChatIcon, GraphIcon } from './components/icons'
 import { askStream, fetchNeo4jConfig, fetchStatus } from './lib/api'
 import {
   CHAT_GLASS_CONFIG,
-  STATUS_GLASS_CONFIG,
   mountLiquidGlass,
   unmountLiquidGlass,
 } from './lib/glass'
@@ -33,7 +32,7 @@ function App() {
   const [status, setStatus] = useState<SystemStatus | null>(null)
   const [statusError, setStatusError] = useState(false)
   const [statusRefreshing, setStatusRefreshing] = useState(false)
-  const [neo4jConfig, setNeo4jConfig] = useState<Neo4jConfig | null>(null)
+  const [neo4jConfig, setNeo4jConfig] = useState<Neo4jConfig | null>()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,20 +43,29 @@ function App() {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const busyRef = useRef(false)
   const scrollTargetRef = useRef<string | null>(null)
+  const statusRequestRef = useRef<AbortController | null>(null)
 
-  const refreshStatus = useCallback(() => {
-    setStatusRefreshing(true)
-    fetchStatus()
+  const loadStatus = useCallback((force = false) => {
+    if (statusRequestRef.current && !force) return
+    statusRequestRef.current?.abort()
+    const request = new AbortController()
+    statusRequestRef.current = request
+
+    fetchStatus(force, request.signal)
       .then((data) => {
+        if (request.signal.aborted) return
         setStatus(data)
         setStatusError(false)
       })
       .catch(() => {
+        if (request.signal.aborted) return
         setStatus(null)
         setStatusError(true)
       })
       .finally(() => {
-        setStatusRefreshing(false)
+        if (request.signal.aborted) return
+        statusRequestRef.current = null
+        if (force) setStatusRefreshing(false)
       })
   }, [])
 
@@ -68,28 +76,26 @@ function App() {
       if (alive) setNeo4jConfig(config)
     })
 
-    const loadStatus = () => {
-      fetchStatus()
-        .then((data) => {
-          if (!alive) return
-          setStatus(data)
-          setStatusError(false)
-        })
-        .catch(() => {
-          if (!alive) return
-          setStatus(null)
-          setStatusError(true)
-        })
-    }
-
     loadStatus()
-    const timer = window.setInterval(loadStatus, 30000)
+    const timer = window.setInterval(() => loadStatus(), 30000)
 
     return () => {
       alive = false
+      statusRequestRef.current?.abort()
+      statusRequestRef.current = null
       window.clearInterval(timer)
     }
-  }, [])
+  }, [loadStatus])
+
+  const refreshStatus = () => {
+    setStatusRefreshing(true)
+    loadStatus(true)
+  }
+
+  const retryGraphConnection = () => {
+    setNeo4jConfig(undefined)
+    void fetchNeo4jConfig().then(setNeo4jConfig)
+  }
 
   useEffect(() => {
     const scroll = scrollRef.current
@@ -105,11 +111,11 @@ function App() {
       scrollTargetRef.current = null
       const target = document.getElementById(`msg-${targetId}`)
       if (target) {
+        const inset = Number.parseFloat(getComputedStyle(scroll).scrollPaddingTop) || 0
         const top =
-          target.getBoundingClientRect().top -
-          scroll.getBoundingClientRect().top +
-          scroll.scrollTop
-        scroll.scrollTo({ top, behavior: 'smooth' })
+          scroll.scrollTop + target.getBoundingClientRect().top - scroll.getBoundingClientRect().top - inset
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        scroll.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' })
         return
       }
     }
@@ -124,14 +130,12 @@ function App() {
     const root = workspaceRef.current
     if (!root) return
 
-    const statusEl = root.querySelector<HTMLElement>('.status-strip')
     const chatEl = root.querySelector<HTMLElement>('.chat-card')
-    if (!statusEl || !chatEl) return
+    if (!chatEl) return
 
-    statusEl.dataset.config = STATUS_GLASS_CONFIG
     let instance: Awaited<ReturnType<typeof mountLiquidGlass>> = null
 
-    void mountLiquidGlass(root, [statusEl, chatEl]).then((glass) => {
+    void mountLiquidGlass(root, [chatEl]).then((glass) => {
       instance = glass
       if (glass) root.classList.add('glass-on')
     })
@@ -210,7 +214,7 @@ function App() {
               status: 'done',
               result: data,
             }))
-            setActiveGraphId(assistantId)
+            if (data.visual_cypher || data.cypher) setActiveGraphId(assistantId)
           },
           onError: (error) => {
             updateAssistant(assistantId, (message) => ({
@@ -256,7 +260,8 @@ function App() {
   }, [])
 
   const graphMessages = messages.filter(
-    (message): message is GraphMessage => message.kind === 'assistant' && Boolean(message.result),
+    (message): message is GraphMessage =>
+      message.kind === 'assistant' && Boolean(message.result?.visual_cypher || message.result?.cypher),
   )
   const activeGraph =
     graphMessages.find((message) => message.id === activeGraphId) ??
@@ -274,7 +279,7 @@ function App() {
           message={activeGraph}
           config={neo4jConfig}
           status={status}
-          statusError={statusError}
+          onReconnect={retryGraphConnection}
         />
 
         <StatusStrip
@@ -286,7 +291,7 @@ function App() {
 
         <div className="chat-card" data-config={CHAT_GLASS_CONFIG}>
           <div className="chat-surface">
-            <div className="chat-scroll" ref={scrollRef}>
+            <div className="chat-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label="Isi percakapan">
               <div className="chat-inner">
                 {messages.length === 0 ? (
                   <Welcome onSelect={(question) => void send(question)} />

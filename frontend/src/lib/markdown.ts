@@ -31,7 +31,7 @@ function buildTable(lines: string[]): string {
     )
     .join('')
 
-  return `<div style="overflow-x:auto; margin: 10px 0;"><table style="margin:0;"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`
+  return `<div class="prose-table"><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`
 }
 
 export function parseMarkdown(markdown: string): string {
