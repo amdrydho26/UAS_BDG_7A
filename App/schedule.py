@@ -1,4 +1,4 @@
-"""Resolve direct course schedule questions against Neo4j."""
+"""Resolve direct schedule questions against Neo4j."""
 import json
 import re
 from dataclasses import dataclass
@@ -22,6 +22,10 @@ _CLASS_LAST = re.compile(
     r'(?P<course>.+?)\s+(?:untuk\s+)?kelas\s+(?P<section>\d{1,2}\s*[a-z])',
     re.IGNORECASE,
 )
+_SECTION = r'kelas\s+(?P<section>\d{1,2}\s*[a-z])'
+_DAY = r"(?:hari\s+)?(?P<day>senin|selasa|rabu|kamis|jum['’]?at|sabtu|minggu)"
+_SECTION_FIRST = re.compile(rf'(?:untuk\s+)?{_SECTION}(?:\s+(?:pada\s+)?{_DAY})?', re.IGNORECASE)
+_DAY_FIRST = re.compile(rf'(?:pada\s+)?{_DAY}\s+(?:untuk\s+)?{_SECTION}', re.IGNORECASE)
 _COURSE_WORD_ALIASES = {'immersive': 'imersif'}
 
 _EXACT_COURSE_QUERY = '''MATCH (m:Matakuliah)
@@ -49,7 +53,8 @@ RETURN DISTINCT j.jadwal_id AS jadwal_id, m.kode_mk AS kode_mk, m.nama_mk AS nam
        j.jam_selesai AS jam_selesai, j.tipe_pertemuan AS tipe_pertemuan,
        r.kode_ruangan AS ruangan, r.gedung AS gedung, d.nama_dosen AS dosen
 ORDER BY CASE hari WHEN 'Senin' THEN 1 WHEN 'Selasa' THEN 2 WHEN 'Rabu' THEN 3
-                   WHEN 'Kamis' THEN 4 WHEN 'Jumat' THEN 5 ELSE 6 END, jam_mulai, jadwal_id'''
+                   WHEN 'Kamis' THEN 4 WHEN 'Jumat' THEN 5 WHEN 'Sabtu' THEN 6
+                   WHEN 'Minggu' THEN 7 ELSE 8 END, jam_mulai, jadwal_id, dosen, ruangan'''
 
 
 def _words(text: str) -> list[str]:
@@ -62,6 +67,14 @@ class ScheduleLookup:
     meeting_type: str | None
     course: dict | None
     candidates: list[dict]
+
+
+@dataclass(frozen=True)
+class ScheduleFilters:
+    section: str | None
+    meeting_type: str | None
+    course: dict | None = None
+    day: str | None = None
 
 
 def _fuzzy_edits(word: str) -> int:
@@ -113,11 +126,33 @@ def _fulltext_courses(asked: list[str]) -> list[dict]:
         raise
 
 
-def resolve_schedule_course(question: str, schema: dict) -> ScheduleLookup | None:
+def _match_schedule_intent(question: str, schema: dict) -> re.Match[str] | None:
     match = _SCHEDULE_INTENT.fullmatch(' '.join(question.split()))
     if not match or not {'BAGIAN_DARI', 'UNTUK_KELAS'} <= {rel['type'] for rel in schema['relationships']}:
         return None
+    return match
 
+
+def resolve_class_schedule(question: str, schema: dict) -> ScheduleFilters | None:
+    match = _match_schedule_intent(question, schema)
+    if not match:
+        return None
+    target = re.sub(r'^(?:mata\s+kuliah|matkul|kuliah)\s+', '', match['target'], flags=re.I)
+    section_day = _SECTION_FIRST.fullmatch(target) or _DAY_FIRST.fullmatch(target)
+    if not section_day:
+        return None
+    day = section_day['day']
+    return ScheduleFilters(
+        section=section_day['section'].replace(' ', '').upper(),
+        meeting_type=match['meeting_type'].lower() if match['meeting_type'] else None,
+        day=day.replace("'", '').replace('’', '').capitalize() if day else None,
+    )
+
+
+def resolve_schedule_course(question: str, schema: dict) -> ScheduleLookup | None:
+    match = _match_schedule_intent(question, schema)
+    if not match:
+        return None
     target = match['target']
     class_match = _CLASS_FIRST.fullmatch(target) or _CLASS_LAST.fullmatch(target)
     name = class_match['course'] if class_match else target
@@ -152,26 +187,32 @@ def resolve_schedule_course(question: str, schema: dict) -> ScheduleLookup | Non
     return ScheduleLookup(section, meeting_type, None, matches or candidates)
 
 
-def _schedule_statement(course: dict, section: str | None, meeting_type: str | None) -> tuple[str, dict]:
-    filters = ['m.kode_mk = $kode_mk']
-    params = {'kode_mk': course['kode_mk']}
-    if section is not None:
+def _schedule_statement(criteria: ScheduleFilters) -> tuple[str, dict]:
+    filters = []
+    params = {}
+    if criteria.course is not None:
+        filters.append('m.kode_mk = $kode_mk')
+        params['kode_mk'] = criteria.course['kode_mk']
+    if criteria.section is not None:
         filters.append('k.nama_kelas = $kelas')
-        params['kelas'] = section
-    if meeting_type is not None:
+        params['kelas'] = criteria.section
+    if criteria.day is not None:
+        filters.append('j.hari = $hari')
+        params['hari'] = criteria.day
+    if criteria.meeting_type is not None:
         filters.append('toLower(j.tipe_pertemuan) = $tipe_pertemuan')
-        params['tipe_pertemuan'] = meeting_type
+        params['tipe_pertemuan'] = criteria.meeting_type
     return _SCHEDULE_QUERY.format(filters=' AND '.join(filters)), params
 
 
-def schedule_query(course: dict, section: str | None, meeting_type: str | None) -> str:
+def schedule_query(criteria: ScheduleFilters) -> str:
     """Render a standalone query for the Cypher panel and NeoVis (no parameters there)."""
-    query, params = _schedule_statement(course, section, meeting_type)
+    query, params = _schedule_statement(criteria)
     return re.sub(r'\$(\w+)', lambda match: json.dumps(params[match[1]], ensure_ascii=False), query)
 
 
-def read_schedule(course: dict, section: str | None, meeting_type: str | None) -> list[dict]:
-    return read_db(*_schedule_statement(course, section, meeting_type))
+def read_schedule(criteria: ScheduleFilters) -> list[dict]:
+    return read_db(*_schedule_statement(criteria))
 
 
 def _cell(value) -> str:
@@ -197,23 +238,32 @@ def format_course_choices(lookup: ScheduleLookup) -> str:
     return '\n'.join(lines)
 
 
-def format_schedule(course: dict, section: str | None, meeting_type: str | None, rows: list[dict]) -> str:
-    title = f"{_cell(course['nama_mk'])} ({_cell(course['kode_mk'])})"
-    if section:
-        title += f' kelas {section}'
+def format_schedule(criteria: ScheduleFilters, rows: list[dict]) -> str:
+    course = criteria.course
+    title_parts = []
+    if course:
+        title_parts.append(f"{_cell(course['nama_mk'])} ({_cell(course['kode_mk'])})")
+    if criteria.section:
+        title_parts.append(f'kelas {criteria.section}')
+    if criteria.day:
+        title_parts.append(f'hari {criteria.day}')
+    title = ' '.join(title_parts)
+    meeting_type = criteria.meeting_type
     schedule = f'jadwal {meeting_type}' if meeting_type else 'jadwal'
     if not rows:
         return f'Neo4j tidak mengembalikan {schedule} untuk **{title}**.'
 
+    first_column = 'Kelas' if course else 'Mata kuliah'
+    first_key = 'kelas' if course else 'nama_mk'
     lines = [f'{schedule.capitalize()} **{title}**:', '',
-             '| Kelas | Jenis | Hari | Jam | Ruangan | Dosen |',
+             f'| {first_column} | Jenis | Hari | Jam | Ruangan | Dosen |',
              '| --- | --- | --- | --- | --- | --- |']
     for row in rows:
         room = _cell(row['ruangan'])
         if row['gedung']:
             room += f" ({_cell(row['gedung'])})"
         time = f"{_cell(row['jam_mulai'])}–{_cell(row['jam_selesai'])}"
-        cells = (_cell(row['kelas']), _cell(row['tipe_pertemuan']), _cell(row['hari']), time, room, _cell(row['dosen']))
+        cells = (_cell(row[first_key]), _cell(row['tipe_pertemuan']), _cell(row['hari']), time, room, _cell(row['dosen']))
         lines.append('| ' + ' | '.join(cells) + ' |')
     if len(rows) >= MAX_ROWS:
         lines.extend(('', f'Maksimal {MAX_ROWS} hasil ditampilkan.'))

@@ -138,7 +138,6 @@ interface MountOptions {
   onStats: (stats: GraphStats) => void
   onError: () => void
   onInspect: (payload: InspectPayload | null) => void
-  onDraw?: () => void
 }
 
 function readNode(node: GraphNode): RawNode {
@@ -351,7 +350,7 @@ function fitGraph(viz: NeoVisInstance, container: HTMLElement, animate = true) {
 }
 
 export function mountGraph(options: MountOptions): GraphHandle | null {
-  const { containerId, cypher, config, onStats, onError, onInspect, onDraw } = options
+  const { containerId, cypher, config, onStats, onError, onInspect } = options
   const container = document.getElementById(containerId)
   const NeoVis = window.NeoVis
 
@@ -488,10 +487,6 @@ export function mountGraph(options: MountOptions): GraphHandle | null {
         nodes: viz.nodes?.length ?? 0,
         edges: viz.edges?.length ?? 0,
       })
-
-      // vis-network repaints into its <canvas> without touching the DOM,
-      // so the glass shader has to be nudged whenever pixels land there.
-      if (onDraw) viz.network?.on('afterDrawing', () => onDraw())
 
       viz.network?.once('stabilizationIterationsDone', () => fitGraph(viz, container, false))
 

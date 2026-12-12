@@ -7,15 +7,11 @@ import StatusStrip from './components/StatusStrip'
 import Welcome from './components/Welcome'
 import { ChatIcon, GraphIcon } from './components/icons'
 import { askStream, fetchNeo4jConfig, fetchStatus } from './lib/api'
-import {
-  CHAT_GLASS_CONFIG,
-  mountLiquidGlass,
-  unmountLiquidGlass,
-} from './lib/glass'
 import type {
   AskResult,
   AssistantMessage,
   ChatMessage,
+  ModelProvider,
   Neo4jConfig,
   ProcessStep,
   SystemStatus,
@@ -34,13 +30,13 @@ function App() {
   const [statusRefreshing, setStatusRefreshing] = useState(false)
   const [neo4jConfig, setNeo4jConfig] = useState<Neo4jConfig | null>()
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [input, setInput] = useState('')
+  const [composerVersion, setComposerVersion] = useState(0)
+  const [provider, setProvider] = useState<ModelProvider>('groq')
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState<'chat' | 'graph'>('chat')
   const [activeGraphId, setActiveGraphId] = useState<string | null>(null)
 
   const scrollRef = useRef<HTMLDivElement>(null)
-  const workspaceRef = useRef<HTMLDivElement>(null)
   const busyRef = useRef(false)
   const scrollTargetRef = useRef<string | null>(null)
   const statusRequestRef = useRef<AbortController | null>(null)
@@ -126,27 +122,6 @@ function App() {
     }
   }, [messages])
 
-  useEffect(() => {
-    const root = workspaceRef.current
-    if (!root) return
-
-    const chatEl = root.querySelector<HTMLElement>('.chat-card')
-    if (!chatEl) return
-
-    let instance: Awaited<ReturnType<typeof mountLiquidGlass>> = null
-
-    void mountLiquidGlass(root, [chatEl]).then((glass) => {
-      instance = glass
-      if (glass) root.classList.add('glass-on')
-    })
-
-    return () => {
-      root.classList.remove('glass-on')
-      if (instance) instance.destroy()
-      else unmountLiquidGlass()
-    }
-  }, [])
-
   const updateAssistant = useCallback(
     (id: string, updater: (message: AssistantMessage) => AssistantMessage) => {
       setMessages((previous) =>
@@ -165,7 +140,6 @@ function App() {
 
       busyRef.current = true
       setBusy(true)
-      setInput('')
       setView('chat')
 
       const userId = nextMessageId()
@@ -185,7 +159,7 @@ function App() {
       ])
 
       try {
-        await askStream(question, {
+        await askStream(question, provider, {
           onStep: (step) => {
             updateAssistant(assistantId, (message) => {
               const steps = [...message.steps]
@@ -242,14 +216,13 @@ function App() {
         setBusy(false)
       }
     },
-    [updateAssistant],
+    [provider, updateAssistant],
   )
 
   const newChat = useCallback(() => {
     if (busyRef.current) return
     scrollTargetRef.current = null
     setMessages([])
-    setInput('')
     setActiveGraphId(null)
     setView('chat')
   }, [])
@@ -270,7 +243,7 @@ function App() {
 
   return (
     <div className="app" data-view={view}>
-      <div className="workspace" ref={workspaceRef}>
+      <div className="workspace">
         <div className="backdrop" aria-hidden="true">
           <div className="backdrop-grid" />
         </div>
@@ -284,17 +257,23 @@ function App() {
 
         <StatusStrip
           status={status}
+          provider={provider}
           statusError={statusError}
           refreshing={statusRefreshing}
           onRefresh={refreshStatus}
         />
 
-        <div className="chat-card" data-config={CHAT_GLASS_CONFIG}>
+        <div className="chat-card">
           <div className="chat-surface">
             <div className="chat-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label="Isi percakapan">
               <div className="chat-inner">
                 {messages.length === 0 ? (
-                  <Welcome onSelect={(question) => void send(question)} />
+                  <Welcome
+                    onSelect={(question) => {
+                      setComposerVersion((version) => version + 1)
+                      void send(question)
+                    }}
+                  />
                 ) : (
                   messages.map((message) => (
                     <ChatMessageView
@@ -309,10 +288,12 @@ function App() {
             </div>
 
             <Composer
-              value={input}
+              key={composerVersion}
               busy={busy}
-              onChange={setInput}
-              onSubmit={() => void send(input)}
+              provider={provider}
+              models={status?.models}
+              onProviderChange={setProvider}
+              onSubmit={send}
               onNewChat={newChat}
             />
           </div>

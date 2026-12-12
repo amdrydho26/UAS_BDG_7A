@@ -15,12 +15,16 @@ export interface VectorInfo {
   error?: string
 }
 
+export type ModelProvider = 'groq' | 'agnes'
+
 export interface SystemStatus {
   neo4j?: string
   neo4j_ready?: boolean
   neo4j_error?: string
   groq_ready?: boolean
   groq_error?: string
+  agnes_configured?: boolean
+  models?: Record<ModelProvider, string>
   db?: string
   model?: string
   mode?: string
@@ -54,6 +58,7 @@ export interface AskResult {
   result_count: number
   mode: string
   database: string
+  provider: ModelProvider
   model: string
 }
 

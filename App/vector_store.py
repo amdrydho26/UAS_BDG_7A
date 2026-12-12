@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 
-from core import read_db
+from core import PublicError, read_db
 
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
@@ -62,7 +62,9 @@ def cache_status() -> dict:
 def search_vectors(question: str, top_k: int = 6) -> list[dict]:
     """Embed user question and run Neo4j vector search + 1-hop graph expansion."""
     status = cache_status()
-    if status.get("state") != "ONLINE" or status.get("chunks", 0) == 0:
+    if status.get("state") != "ONLINE":
+        raise PublicError('Indeks pencarian semantik RPS belum siap.', 503)
+    if status.get("chunks", 0) == 0:
         return []
 
     query_vec = [float(x) for x in next(get_embedder().embed([question]))]

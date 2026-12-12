@@ -6,7 +6,7 @@ from neo4j.exceptions import ClientError
 
 from app import app
 from core import PublicError
-from schedule import resolve_schedule_course
+from schedule import resolve_class_schedule, resolve_schedule_course
 
 
 COURSE = {'kode_mk': 'STI2547176', 'nama_mk': 'TEKNOLOGI IMERSIF'}
@@ -20,6 +20,38 @@ ROW = {
 }
 THEORY_7A = {**ROW, 'jadwal_id': 'JAD182', 'hari': 'Kamis', 'tipe_pertemuan': 'Teori'}
 PRACTICUM_7B = {**ROW, 'jadwal_id': 'JAD030', 'kelas': '7B', 'jam_mulai': '10:30', 'jam_selesai': '12:10'}
+THEORY_7B = {**PRACTICUM_7B, 'jadwal_id': 'JAD031', 'tipe_pertemuan': 'Teori',
+             'jam_mulai': '14:45', 'jam_selesai': '16:25'}
+GRAPH_DB_7B = {**THEORY_7B, 'jadwal_id': 'JAD029', 'kode_mk': 'STI3', 'nama_mk': 'BASIS DATA GRAF',
+               'jam_mulai': '08:45', 'jam_selesai': '10:25'}
+
+
+class ResolveClassScheduleTest(unittest.TestCase):
+    def test_class_day_and_meeting_type_are_normalized(self):
+        for question, expected in (
+            ('Jadwal kuliah kelas 7B hari Senin', ('7B', 'Senin', None)),
+            ('jadwal kelas 7 b pada hari SENIN?', ('7B', 'Senin', None)),
+            ('jadwal Senin untuk kelas 7B', ('7B', 'Senin', None)),
+            ('jadwal praktikum hari Jum’at kelas 7B', ('7B', 'Jumat', 'praktikum')),
+            ('jadwal kelas 7B', ('7B', None, None)),
+        ):
+            with self.subTest(question=question):
+                criteria = resolve_class_schedule(question, SCHEMA)
+                self.assertIsNotNone(criteria)
+                self.assertIsNone(criteria.course)
+                self.assertEqual((criteria.section, criteria.day, criteria.meeting_type), expected)
+
+    def test_unhandled_filters_are_not_silently_dropped(self):
+        for question in (
+            'jadwal teknologi imersif kelas 7B',
+            'jadwal kelas 7B hari Senin jam 08:45',
+            'jadwal kelas 7B hari ini',
+            'jadwal kelas 7B hari Senin dan Rabu',
+            'jadwal kelas 7 hari Senin',
+        ):
+            with self.subTest(question=question):
+                self.assertIsNone(resolve_class_schedule(question, SCHEMA))
+        self.assertIsNone(resolve_class_schedule('jadwal kelas 7B hari Senin', {'relationships': []}))
 
 
 class ResolveScheduleTest(unittest.TestCase):
@@ -107,6 +139,62 @@ class ResolveScheduleTest(unittest.TestCase):
         self.assertIsNone(resolve_schedule_course('jadwal dosen Panji', SCHEMA))
         self.assertIsNone(resolve_schedule_course('jadwal teknologi imersif kelas 7A', {'relationships': []}))
         lookup.assert_not_called()
+
+
+class ClassSchedulePipelineTest(unittest.TestCase):
+    def setUp(self):
+        self._patch('app.inspect_schema', return_value=SCHEMA)
+        for name in ('generate_cypher', 'execute_generated', 'search_vectors', 'answer_question'):
+            self._patch(f'app.{name}', side_effect=AssertionError(f'Unexpected GraphRAG call: {name}'))
+        self.read = self._patch('schedule.read_db')
+        self.client = app.test_client()
+
+    def _patch(self, target, **kwargs):
+        patcher = patch(target, **kwargs)
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def test_same_class_day_query_for_json_and_stream(self):
+        rows = [GRAPH_DB_7B, PRACTICUM_7B, THEORY_7B]
+        self.read.return_value = rows
+        body = {'question': 'Jadwal kuliah kelas 7B hari Senin'}
+        response = self.client.post('/api/ask', json=body)
+        self.assertEqual(response.status_code, 200)
+        result = response.get_json()
+        events = self.client.post('/api/ask_stream', json=body).get_data(as_text=True).splitlines()
+        final_event = json.loads(events[-1])
+        self.assertEqual(final_event, {'type': 'result', 'data': result})
+        self.assertEqual(self.read.call_count, 2)
+        self.assertEqual(self.read.call_args_list[0], self.read.call_args_list[1])
+        query, params = self.read.call_args.args
+        self.assertEqual(params, {'kelas': '7B', 'hari': 'Senin'})
+        self.assertIn('k.nama_kelas = $kelas AND j.hari = $hari', query)
+        self.assertNotIn('m.kode_mk =', query)
+        self.assertEqual(result['result_count'], 3)
+        self.assertEqual(result['evidence'], rows)
+        self.assertEqual(result['vector_evidence'], [])
+        self.assertIn('Jadwal **kelas 7B hari Senin**', result['answer'])
+        self.assertIn('| Mata kuliah |', result['answer'])
+        self.assertIn('| BASIS DATA GRAF | Teori | Senin | 08:45–10:25 |', result['answer'])
+        self.assertIn('| TEKNOLOGI IMERSIF | Praktikum | Senin | 10:30–12:10 |', result['answer'])
+        for key in ('cypher', 'visual_cypher'):
+            self.assertIn('k.nama_kelas = "7B" AND j.hari = "Senin"', result[key])
+
+    def test_empty_schedule_names_the_requested_class_and_day(self):
+        self.read.return_value = []
+        result = self.client.post('/api/ask', json={'question': 'jadwal kelas 7B hari Sabtu'}).get_json()
+        self.assertEqual(self.read.call_args.args[1], {'kelas': '7B', 'hari': 'Sabtu'})
+        self.assertEqual(result['result_count'], 0)
+        self.assertEqual(result['vector_evidence'], [])
+        self.assertEqual(result['answer'], 'Neo4j tidak mengembalikan jadwal untuk **kelas 7B hari Sabtu**.')
+
+    def test_class_without_day_uses_only_class_and_optional_meeting_type(self):
+        self.read.return_value = [PRACTICUM_7B]
+        result = self.client.post('/api/ask', json={'question': 'jadwal praktikum kelas 7B'}).get_json()
+        query, params = self.read.call_args.args
+        self.assertEqual(params, {'kelas': '7B', 'tipe_pertemuan': 'praktikum'})
+        self.assertNotIn('j.hari =', query)
+        self.assertEqual(result['evidence'], [PRACTICUM_7B])
 
 
 class SchedulePipelineTest(unittest.TestCase):
@@ -203,14 +291,14 @@ class SchedulePipelineTest(unittest.TestCase):
 
     @patch('app.inspect_schema', return_value=SCHEMA)
     @patch('app.generate_cypher', return_value='MATCH (m:Matakuliah) RETURN m.nama_mk')
-    @patch('app.execute_generated', return_value=[])
+    @patch('app.execute_generated', return_value=[{'materi': 'Realitas virtual'}])
     @patch('app.search_vectors', return_value=[])
     @patch('app.answer_question', return_value='Jawaban GraphRAG')
     def test_rps_question_still_uses_graphrag(self, _, vectors, __, generate, ___):
         question = 'apa materi teknologi imersif?'
         with app.test_client() as client:
             result = client.post('/api/ask', json={'question': question}).get_json()
-        generate.assert_called_once_with(question, SCHEMA)
+        generate.assert_called_once_with(question, SCHEMA, correction=None, provider='groq')
         vectors.assert_called_once_with(question)
         self.assertEqual(result['answer'], 'Jawaban GraphRAG')
 

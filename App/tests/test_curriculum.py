@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -78,6 +79,69 @@ class CurriculumLookupTest(unittest.TestCase):
     def test_elective_lookup_does_not_ignore_unrecognized_criteria(self):
         self.assertIsNone(curriculum_lookup('Daftar mata kuliah pilihan bidang AI dan keamanan semester 7', SCHEMA))
         self.assertIsNone(curriculum_lookup('Daftar mata kuliah pilihan bidang AI semester 9', SCHEMA))
+
+    @patch('app.answer_question')
+    @patch('app.search_vectors')
+    @patch('app.generate_cypher')
+    @patch('app.inspect_schema', return_value=SCHEMA)
+    @patch('curriculum.read_db')
+    def test_elective_load_uses_slot_evidence_in_both_endpoints(self, read, _, llm, vectors, summarize):
+        read.return_value = [
+            {'tahun': 2025, 'semester': semester, 'jumlah_slot': 1, 'sks_slot': [3],
+             'jumlah_opsi_slot': options, 'opsi_memenuhi_slot': options}
+            for semester, options in ((5, 5), (6, 3), (7, 7))
+        ]
+        payload = {'question': 'Apakah boleh jika saya mengambil lebih dari satu matakuliah pilihan dalam satu semester?'}
+        with app.test_client() as client:
+            response = client.post('/api/ask', json=payload)
+            stream = client.post('/api/ask_stream', json=payload)
+        self.assertEqual(response.status_code, 200)
+        result = response.get_json()
+        self.assertEqual(json.loads(stream.get_data(as_text=True).splitlines()[-1]), {'type': 'result', 'data': result})
+        self.assertIn('**1 mata kuliah pilihan**', result['answer'])
+        self.assertIn('**5, 6, 7**', result['answer'])
+        self.assertIn('tidak menentukan apakah KRS', result['answer'])
+        self.assertNotIn('15', result['answer'])
+        self.assertNotIn('k.jumlah_opsi', result['cypher'])
+        self.assertEqual(result['evidence'], read.return_value)
+        self.assertEqual(result['vector_evidence'], [])
+        for invocation in read.call_args_list:
+            query, params = invocation.args
+            self.assertIn('m.total_sks = p.total_sks', query)
+            self.assertEqual(params, {'tahun': 2025, 'semester': None})
+        llm.assert_not_called()
+        vectors.assert_not_called()
+        summarize.assert_not_called()
+
+    @patch('app.inspect_schema', return_value=SCHEMA)
+    @patch('curriculum.read_db')
+    def test_elective_load_abstains_without_sufficient_evidence(self, read, _):
+        for slots, options, matches in ((1, 0, 0), (1, 5, 4), (2, 5, 5)):
+            with self.subTest(slots=slots, options=options, matches=matches):
+                read.return_value = [{'tahun': 2025, 'semester': 5, 'jumlah_slot': slots, 'sks_slot': [3],
+                                      'jumlah_opsi_slot': options, 'opsi_memenuhi_slot': matches}]
+                result = app.test_client().post('/api/ask', json={
+                    'question': 'Berapa mata kuliah pilihan yang boleh diambil pada semester 5 Kurikulum tahun 2025?'
+                }).get_json()
+                self.assertIn('belum cukup', result['answer'])
+                self.assertNotIn('1 mata kuliah pilihan', result['answer'])
+                self.assertEqual(read.call_args.args[1], {'tahun': 2025, 'semester': 5})
+
+    @patch('app.inspect_schema', return_value=SCHEMA)
+    @patch('curriculum.read_db')
+    def test_elective_load_distinguishes_no_slot_from_missing_curriculum(self, read, _):
+        client = app.test_client()
+        read.return_value = [{'tahun': 2025, 'semester': 4, 'jumlah_slot': 0, 'sks_slot': [],
+                              'jumlah_opsi_slot': 0, 'opsi_memenuhi_slot': 0}]
+        result = client.post('/api/ask', json={'question': 'Bolehkah mengambil MK pilihan pada semester 4?'}).get_json()
+        self.assertIn('Tidak ada slot pilihan yang tercatat pada semester 4', result['answer'])
+        self.assertIn('tidak menentukan apakah KRS', result['answer'])
+        read.return_value = []
+        result = client.post('/api/ask', json={
+            'question': 'Bolehkah mengambil MK pilihan pada semester 4 Kurikulum 2030?'
+        }).get_json()
+        self.assertEqual(result['answer'], 'Tidak ada data kurikulum yang cocok.')
+        self.assertEqual(read.call_args.args[1], {'tahun': 2030, 'semester': 4})
 
     @patch('app.generate_cypher')
     @patch('app.inspect_schema', return_value=SCHEMA)

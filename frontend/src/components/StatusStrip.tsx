@@ -1,8 +1,9 @@
-import type { SystemStatus } from '../lib/types'
+import type { ModelProvider, SystemStatus } from '../lib/types'
 import { BoltIcon, DatabaseIcon, LayersIcon, RefreshIcon } from './icons'
 
 interface StatusStripProps {
   status: SystemStatus | null
+  provider: ModelProvider
   statusError: boolean
   refreshing: boolean
   onRefresh: () => void
@@ -12,6 +13,7 @@ type Tone = 'ok' | 'bad' | 'warn' | 'idle'
 
 export default function StatusStrip({
   status,
+  provider,
   statusError,
   refreshing,
   onRefresh,
@@ -35,7 +37,16 @@ export default function StatusStrip({
       tone: statusError ? 'bad' : status ? (status.neo4j_ready ? 'ok' : 'bad') : 'idle',
       hint: status?.neo4j_error || (status?.db ? `Database: ${status.db}` : 'Status graf Neo4j'),
     },
-    {
+    provider === 'agnes' ? {
+      key: 'agnes',
+      icon: BoltIcon,
+      label: 'Agnes',
+      value: statusError ? 'Offline' : status ? (status.agnes_configured ? 'Key terisi' : 'Belum diatur') : '—',
+      tone: statusError ? 'bad' : status?.agnes_configured === false ? 'warn' : 'idle',
+      hint: status?.agnes_configured
+        ? 'Key Agnes sudah diisi. Akses model diperiksa saat mengirim pertanyaan.'
+        : 'Isi AGNES_API_KEY di App/.env dan mulai ulang backend.',
+    } : {
       key: 'groq',
       icon: BoltIcon,
       label: 'Groq',

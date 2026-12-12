@@ -4,13 +4,15 @@ import os
 import traceback
 from pathlib import Path
 from flask import Flask, Response, jsonify, request, send_from_directory, stream_with_context
+from neo4j.exceptions import ClientError, DriverError, Neo4jError
 
-from core import (APP_VERSION, DB, MODEL, MAX_ROWS, PublicError, get_driver,
+from core import (APP_VERSION, DB, MODEL, LLM_MODELS, MAX_ROWS, PublicError, get_driver,
                   inspect_schema, generate_cypher, execute_generated,
                   answer_question, redact, to_visual_cypher,
                   build_vector_visual_cypher, check_groq_status, read_db)
 from curriculum import curriculum_lookup, run_curriculum_lookup
-from schedule import format_course_choices, format_schedule, read_schedule, resolve_schedule_course, schedule_query
+from schedule import (ScheduleFilters, format_course_choices, format_schedule, read_schedule,
+                      resolve_class_schedule, resolve_schedule_course, schedule_query)
 
 MODE = 'hybrid'
 PORT = int(os.getenv('APP_PORT', '5067'))
@@ -101,6 +103,8 @@ def status():
         neo4j_error=neo4j_error,
         groq_ready=groq_info['ready'],
         groq_error=groq_info['error'],
+        agnes_configured=bool(os.getenv('AGNES_API_KEY', '').strip()),
+        models=LLM_MODELS,
         db=DB,
         model=MODEL,
         mode=MODE,
@@ -116,89 +120,132 @@ def ask_get():
     return jsonify(error='Endpoint ini menerima POST JSON: {"question":"..."}.'), 405
 
 
-def _parse_question() -> str:
-    payload = request.get_json(silent=True) or {}
-    question = str(payload.get('question') or '').strip()
+def _parse_question() -> tuple[str, str]:
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not isinstance(payload.get('question'), str):
+        raise PublicError('Kirim pertanyaan sebagai teks dalam field question.', 400)
+    question = payload['question'].strip()
     if not 3 <= len(question) <= 500:
         raise PublicError('Pertanyaan harus 3–500 karakter.', 400)
-    return question
+    provider = payload.get('provider', 'groq')
+    if not isinstance(provider, str) or provider not in LLM_MODELS:
+        raise PublicError('Pilih provider "groq" atau "agnes".', 400)
+    return question, provider
 
 
-def _execute_with_retry(question: str, schema: dict, cypher: str) -> tuple[str, list[dict]]:
-    try:
-        return cypher, execute_generated(cypher)
-    except Exception as exc:
-        feedback = f'{type(exc).__name__}: {str(exc)[:260]}'
+def _has_values(rows: list[dict]) -> bool:
+    return any(value is not None and value not in ('', [], {}) for row in rows for value in row.values())
+
+
+def _retrieve_graph(question: str, schema: dict, provider: str) -> tuple[str, list[dict], str]:
+    executed, rows, feedback = '', [], None
+    for _ in range(2):
+        cypher = None
         try:
-            cypher = generate_cypher(question, schema, correction=feedback)
-            return cypher, execute_generated(cypher)
-        except PublicError:
-            raise
-        except Exception as second:
-            raise PublicError(
-                'Cypher tidak berhasil dieksekusi setelah 1x perbaikan: '
-                f'{type(second).__name__}: {str(second)[:240]}',
-                422,
-            ) from second
+            cypher = generate_cypher(question, schema, correction=feedback, provider=provider)
+            if cypher is None or cypher == executed:
+                if feedback is None:
+                    return '', [], ''
+                break
+            rows = execute_generated(cypher)
+            executed = cypher
+            if _has_values(rows):
+                return executed, rows, ''
+            feedback = 'Cypher tidak mengembalikan nilai yang bisa dipakai. Periksa kecocokan filter dan skema.'
+        except PublicError as exc:
+            if exc.status != 422:
+                return executed, rows, f'Pembuatan kueri gagal: {exc}'
+            feedback = str(exc)
+        except ClientError as exc:
+            if not (exc.code or '').startswith('Neo.ClientError.Statement.'):
+                return executed, rows, 'Pencarian graf tidak dapat dijalankan.'
+            feedback = f'{exc.code}: {str(exc)[:300]}'
+        except (DriverError, Neo4jError):
+            return executed, rows, 'Pencarian graf sedang tidak tersedia.'
+        if cypher:
+            feedback += f'\nCypher sebelumnya:\n{cypher}'
+    return executed, rows, '' if executed else 'Kueri graf yang sesuai belum dapat dijalankan.'
 
 
-def _ask_pipeline(question: str):
+def _ask_pipeline(question: str, provider: str):
     """Yield live execution steps followed by the final Hybrid GraphRAG payload."""
     yield {'type': 'step', 'id': 1, 'label': 'Memeriksa skema graf Neo4j', 'state': 'active'}
     schema = inspect_schema()
     yield {'type': 'step', 'id': 1, 'label': 'Memeriksa skema graf Neo4j', 'state': 'done'}
 
     yield {'type': 'step', 'id': 2, 'label': 'Menyiapkan kueri Neo4j', 'state': 'active'}
-    lookup = resolve_schedule_course(question, schema)
-    curriculum = curriculum_lookup(question, schema) if not lookup else None
-    schedule_match = (lookup.course, lookup.section, lookup.meeting_type) if lookup and lookup.course else None
-    if lookup:
-        cypher = schedule_query(*schedule_match) if schedule_match else ''
+    schedule_match = resolve_class_schedule(question, schema)
+    lookup = resolve_schedule_course(question, schema) if schedule_match is None else None
+    if lookup and lookup.course:
+        schedule_match = ScheduleFilters(section=lookup.section, meeting_type=lookup.meeting_type, course=lookup.course)
+    curriculum = curriculum_lookup(question, schema) if not (schedule_match or lookup) else None
+    if schedule_match:
+        cypher = schedule_query(schedule_match)
+        query_label = ('Mencocokkan nama atau kode mata kuliah di Neo4j' if lookup
+                       else 'Menyiapkan kueri jadwal kelas')
+    elif lookup:
+        cypher = ''
         query_label = 'Mencocokkan nama atau kode mata kuliah di Neo4j'
     elif curriculum:
         cypher = curriculum[0]
         query_label = 'Menyiapkan kueri kurikulum'
     else:
-        cypher = generate_cypher(question, schema)
-        query_label = 'Menerjemahkan pertanyaan ke kueri Cypher'
+        cypher = ''
+        query_label = 'Menyiapkan pencarian GraphRAG'
     yield {'type': 'step', 'id': 2, 'label': query_label, 'state': 'done'}
 
     rows = []
     vector_rows = []
-    if cypher:
-        lookup_label = ('Menjalankan kueri jadwal' if lookup else 'Menjalankan kueri kurikulum'
-                        if curriculum else 'Menjalankan kueri graf & pencarian semantik')
+    notices = []
+    use_graphrag = not (schedule_match or lookup or curriculum)
+    if cypher or use_graphrag:
+        lookup_label = ('Menjalankan kueri jadwal' if schedule_match else 'Menjalankan kueri kurikulum'
+                        if curriculum else 'Mencari bukti graf dan RPS' if MODE == 'hybrid' else 'Mencari bukti graf')
         yield {'type': 'step', 'id': 3, 'label': lookup_label, 'state': 'active'}
         if schedule_match:
-            raw_rows = read_schedule(*schedule_match)
+            raw_rows = read_schedule(schedule_match)
         elif curriculum:
             cypher, raw_rows, curriculum_answer = run_curriculum_lookup(curriculum)
         else:
-            cypher, raw_rows = _execute_with_retry(question, schema, cypher)
-        rows = redact(raw_rows)
-        if MODE == 'hybrid' and not (lookup or curriculum):
+            cypher, raw_rows, notice = _retrieve_graph(question, schema, provider)
+            if notice:
+                notices.append(notice)
+        rows = [redact(row) for row in raw_rows]
+        if MODE == 'hybrid' and use_graphrag:
             try:
-                vector_rows = search_vectors(question)
-            except Exception as exc:
-                raise PublicError(
-                    'Vector Search belum siap: '
-                    f'{type(exc).__name__}: {str(exc)[:280]}. '
-                    'Jalankan scripts/import_rps.cypher di Neo4j Browser.',
-                    503,
-                ) from exc
-        counts = f'{len(rows)} hasil' if lookup or curriculum else f'{len(rows)} graf, {len(vector_rows)} vektor'
+                vector_rows = [redact(row) for row in search_vectors(question)]
+            except Exception:
+                app.logger.warning('Pencarian semantik RPS gagal.', exc_info=True)
+                notices.append('Pencarian semantik RPS tidak tersedia untuk jawaban ini.')
+        counts = f'{len(rows)} hasil' if schedule_match or curriculum else f'{len(rows)} graf, {len(vector_rows)} vektor'
         yield {'type': 'step', 'id': 3, 'label': f'{lookup_label} ({counts})', 'state': 'done'}
 
-    answer_step = 4 if cypher else 3
+    answer_step = 4 if cypher or use_graphrag else 3
     yield {'type': 'step', 'id': answer_step, 'label': 'Menyusun jawaban', 'state': 'active'}
     if schedule_match:
-        answer = format_schedule(*schedule_match, rows)
+        answer = format_schedule(schedule_match, rows)
     elif lookup:
         answer = format_course_choices(lookup)
     elif curriculum:
         answer = curriculum_answer
+    elif not _has_values(rows) and not vector_rows:
+        answer = ('Pencarian belum dapat memastikan jawabannya.' if notices
+                  else 'Tidak ada bukti yang cukup di database untuk menjawab pertanyaan ini.')
     else:
-        answer = answer_question(question, cypher, rows, vector_rows)
+        summary_notice = 'Layanan penyusunan jawaban tidak tersedia.'
+        try:
+            answer = answer_question(question, cypher, rows, vector_rows, provider=provider)
+        except PublicError as exc:
+            answer = ''
+            summary_notice = f'Penyusunan jawaban gagal: {exc}'
+        if not answer:
+            if _has_values(rows):
+                answer = 'Kueri graf menghasilkan data, tetapi ringkasan tidak tersedia. Lihat panel **Data mentah**.'
+            else:
+                answer = 'Jawaban belum bisa disusun. Cuplikan RPS yang ditemukan dapat diperiksa di panel **Konteks semantik**.'
+            notices.append(summary_notice)
+    if notices:
+        answer += '\n\n' + ' '.join(notices)
     visual_cypher = (
         to_visual_cypher(cypher)
         if rows
@@ -214,19 +261,21 @@ def _ask_pipeline(question: str):
             'visual_cypher': visual_cypher,
             'evidence': rows,
             'vector_evidence': vector_rows,
+            'warnings': notices,
             'result_count': len(rows),
             'mode': MODE,
             'database': DB,
-            'model': MODEL,
+            'provider': provider,
+            'model': LLM_MODELS[provider],
         },
     }
 
 
 @app.post('/api/ask')
 def ask():
-    question = _parse_question()
+    question, provider = _parse_question()
     result = {}
-    for event in _ask_pipeline(question):
+    for event in _ask_pipeline(question, provider):
         if event['type'] == 'result':
             result = event['data']
     return jsonify(result)
@@ -235,11 +284,11 @@ def ask():
 @app.post('/api/ask_stream')
 def ask_stream():
     """Stream real execution step progress and final result as NDJSON."""
-    question = _parse_question()
+    question, provider = _parse_question()
 
     def generate():
         try:
-            for event in _ask_pipeline(question):
+            for event in _ask_pipeline(question, provider):
                 yield json.dumps(event, ensure_ascii=False) + '\n'
         except PublicError as exc:
             yield json.dumps({'type': 'error', 'error': str(exc)}, ensure_ascii=False) + '\n'

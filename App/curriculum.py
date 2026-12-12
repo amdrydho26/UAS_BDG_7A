@@ -22,6 +22,13 @@ _SEMESTER_SUFFIX = re.compile(
     rf' (?:yang (?:(?:bisa|dapat) (?:saya |kami |kita )?(?:ambil|diambil)|tersedia|ditawarkan) )?'
     rf'(?:di |pada |untuk )?{_SEMESTER}$'
 )
+_ELECTIVE_COURSE = r'(?:mk|matkul|mata ?kuliah) pilihan'
+_TAKE = r'(?:mengambil|ambil|diambil|memilih|pilih|dipilih)'
+_ELECTIVE_LOAD = re.compile(
+    rf'\b(?:boleh(?:kah)?|bisa(?:kah)?|dapat(?:kah)?|harus(?:kah)?|wajib(?:kah)?)\b.*\b{_TAKE}\b.*\b{_ELECTIVE_COURSE}\b'
+    rf'|\b(?:maksimal|maksimum|minimal|minimum|batas|lebih dari)\b.*\b{_ELECTIVE_COURSE}\b'
+    rf'|\bberapa(?:kah)?\b.*\b{_ELECTIVE_COURSE}\b.*\b{_TAKE}\b'
+)
 
 
 def _cell(value):
@@ -60,6 +67,45 @@ def _field_options(rows):
     if 'sks_slot' in first:
         lines.extend(['', 'Daftar ini menunjukkan opsi yang tercatat di kurikulum, bukan verifikasi kelayakan KRS pribadi.'])
     return '\n'.join(lines)
+
+
+def _elective_load_answer(rows):
+    year = rows[0]['tahun']
+    known, no_slot, unknown = [], [], []
+    for row in rows:
+        if row['jumlah_slot'] == 0:
+            no_slot.append(row)
+        elif row['jumlah_slot'] == 1 and 0 < row['jumlah_opsi_slot'] == row['opsi_memenuhi_slot']:
+            known.append(row)
+        else:
+            unknown.append(row)
+
+    def semesters(group):
+        return ', '.join(str(row['semester']) for row in group)
+
+    parts = []
+    if known:
+        parts.append(f'Dalam susunan reguler **Kurikulum {year}**, **1 mata kuliah pilihan** mengisi slot '
+                     f'pilihan pada tiap semester berikut: **{semesters(known)}**. '
+                     'Masing-masing semester tersebut memiliki satu slot, dan setiap opsi mengisi seluruh SKS slot itu.')
+    if no_slot:
+        parts.append(f'Tidak ada slot pilihan yang tercatat pada semester {semesters(no_slot)} '
+                     f'dalam Kurikulum {year}.')
+    if unknown:
+        parts.append(f'Data Kurikulum {year} belum cukup untuk memastikan jumlah mata kuliah yang mengisi '
+                     f'slot pilihan pada semester {semesters(unknown)}.')
+    parts.append('Data ini tidak menentukan apakah KRS mengizinkan pengambilan mata kuliah tambahan di luar slot.')
+    return '\n\n'.join(parts)
+
+
+_ELECTIVE_LOAD_QUERY = '''MATCH (k:Kurikulum {tahun: $tahun})-[:MEMILIKI_SEMESTER]->(s:SemesterKurikulum)
+WHERE $semester IS NULL OR s.nomor = $semester
+OPTIONAL MATCH (s)-[:MEMILIKI_SLOT_PILIHAN]->(p:SlotPilihan)
+OPTIONAL MATCH (p)-[:MENAWARKAN_OPSI]->(m:Matakuliah)
+RETURN k.tahun AS tahun, s.nomor AS semester, count(DISTINCT p) AS jumlah_slot,
+       collect(DISTINCT p.total_sks) AS sks_slot, count(DISTINCT m) AS jumlah_opsi_slot,
+       count(DISTINCT CASE WHEN p.total_sks > 0 AND m.total_sks = p.total_sks THEN m END) AS opsi_memenuhi_slot
+ORDER BY semester'''
 
 
 def _cohort(rows):
@@ -136,7 +182,7 @@ def curriculum_lookup(question, schema):
     if not any(node['label'] == 'Kurikulum' for node in schema['nodes']):
         return None
     text = ' '.join(question.lower().rstrip(' ?.!').split())
-    year = re.search(r'\bkurikulum (\d{4})\b', text)
+    year = re.search(r'\bkurikulum (?:tahun )?(\d{4})\b', text)
     params = {'tahun': int(year[1]) if year else 2025}
     if re.fullmatch(r'(?:berapa )?(?:total|jumlah) sks (?:untuk )?kurikulum(?: \d{4})?', text):
         return '''MATCH (k:Kurikulum {tahun: $tahun})
@@ -145,6 +191,10 @@ RETURN k.tahun AS tahun, k.total_sks AS total_sks, k.sks_teori AS sks_teori, k.s
        k.jumlah_opsi AS jumlah_opsi''', params, _summary
     if electives := _elective_lookup(text, params):
         return electives
+    if _ELECTIVE_LOAD.search(text):
+        semesters = set(re.findall(r'\bsemester (?:ke[- ]?)?(\d+)\b', text))
+        semester = int(next(iter(semesters))) if len(semesters) == 1 else None
+        return _ELECTIVE_LOAD_QUERY, {**params, 'semester': semester}, _elective_load_answer
     if match := re.fullmatch(r'(?:kapan|semester berapa) angkatan (\d{4}) mengambil (?:mk |matkul |mata kuliah )?(.+)', text):
         params.update(angkatan=int(match[1]), nama=match[2])
         return f'''MATCH (m:Matakuliah)

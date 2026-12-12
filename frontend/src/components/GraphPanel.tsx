@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { markGraphChanged } from '../lib/glass'
 import { mountGraph, NODE_PALETTE } from '../lib/neovis'
 import type { GraphHandle, GraphStats, InspectPayload } from '../lib/neovis'
 import type { AssistantMessage, Neo4jConfig, SystemStatus } from '../lib/types'
@@ -110,7 +109,6 @@ function GraphView({
       onStats: setStats,
       onError: () => setFailed(true),
       onInspect: setInspect,
-      onDraw: () => markGraphChanged(document.getElementById(CONTAINER_ID)),
     })
 
     handleRef.current = handle

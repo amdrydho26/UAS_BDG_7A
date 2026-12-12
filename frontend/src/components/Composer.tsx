@@ -1,28 +1,37 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
+import type { ModelProvider } from '../lib/types'
+import ModelPicker from './ModelPicker'
 import { PlusIcon, SendIcon } from './icons'
 
 interface ComposerProps {
-  value: string
   busy: boolean
-  onChange: (value: string) => void
-  onSubmit: () => void
+  provider: ModelProvider
+  models?: Record<ModelProvider, string>
+  onProviderChange: (provider: ModelProvider) => void
+  onSubmit: (question: string) => void
   onNewChat: () => void
 }
 
-export default function Composer({ value, busy, onChange, onSubmit, onNewChat }: ComposerProps) {
+export default function Composer({ busy, provider, models, onProviderChange, onSubmit, onNewChat }: ComposerProps) {
+  const [draft, setDraft] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const question = draft.trim()
+  const length = question.length
+  const valid = length >= 3 && length <= 500
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (CSS.supports('field-sizing', 'content')) return
     const textarea = textareaRef.current
     if (!textarea) return
     textarea.style.height = 'auto'
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 180)}px`
-  }, [value])
+    textarea.style.height = `${textarea.scrollHeight}px`
+  }, [draft])
 
   const submit = () => {
-    if (!value.trim() || busy) return
-    onSubmit()
+    if (!valid || busy) return
+    setDraft('')
+    onSubmit(question)
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -31,7 +40,7 @@ export default function Composer({ value, busy, onChange, onSubmit, onNewChat }:
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault()
       submit()
     }
@@ -44,9 +53,9 @@ export default function Composer({ value, busy, onChange, onSubmit, onNewChat }:
           ref={textareaRef}
           className="composer-input"
           rows={1}
-          placeholder="Tanyakan sesuatu tentang akademik UIR..."
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          placeholder="Tanya soal akademik UIR..."
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
           required
         />
@@ -55,7 +64,10 @@ export default function Composer({ value, busy, onChange, onSubmit, onNewChat }:
           <button
             type="button"
             className="composer-tool"
-            onClick={onNewChat}
+            onClick={() => {
+              setDraft('')
+              onNewChat()
+            }}
             disabled={busy}
             title="Percakapan baru"
             aria-label="Percakapan baru"
@@ -64,22 +76,18 @@ export default function Composer({ value, busy, onChange, onSubmit, onNewChat }:
             <span>Chat baru</span>
           </button>
 
-          <span className="composer-hint-inline">Enter kirim · Shift+Enter baris baru</span>
+          <ModelPicker provider={provider} models={models} busy={busy} onChange={onProviderChange} />
 
-          {value.trim().length > 0 && (
-            <span
-              className={`composer-count ${
-                value.trim().length < 3 || value.trim().length > 500 ? 'warn' : ''
-              }`}
-            >
-              {value.trim().length}/500
+          {length > 0 && (
+            <span className={`composer-count${valid ? '' : ' warn'}`}>
+              {length}/500
             </span>
           )}
 
           <button
             type="submit"
             className="send-btn"
-            disabled={busy || value.trim().length < 3 || value.trim().length > 500}
+            disabled={busy || !valid}
             title="Kirim pesan"
             aria-label="Kirim pesan"
           >

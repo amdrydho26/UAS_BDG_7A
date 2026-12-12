@@ -133,9 +133,6 @@ button:disabled {
   isolation: isolate;
 }
 
-/* The LiquidGlass root is never rasterised, so the page's own atmosphere
-   lives in a sibling that the shader can actually sample. The extra inset
-   covers the shader's 20px shadow padding at the window edges. */
 .backdrop {
   position: absolute;
   inset: -28px;
@@ -231,7 +228,6 @@ button:disabled {
   gap: 8px;
 }
 
-.chat-card,
 .status-cell,
 .status-refresh {
   border: 1px solid var(--glass-edge);
@@ -391,11 +387,12 @@ button:disabled {
   display: flex;
   flex-direction: column;
   border-radius: 22px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-fill);
+  background-color: var(--glass);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34), var(--glass-inset);
 }
 
-/* The shader canvas sits at z-index -1 and the library forces the
-   glass element itself to overflow: visible. This inner shell does the
-   corner clipping so the rounded content edges stay crisp. */
 .chat-surface {
   position: relative;
   flex: 1;
@@ -404,15 +401,6 @@ button:disabled {
   flex-direction: column;
   border-radius: 21px;
   overflow: hidden;
-}
-
-/* Move the tint above the refraction canvas once the shader is ready. */
-.workspace.glass-on .chat-card {
-  background: transparent;
-}
-
-.workspace.glass-on .chat-surface {
-  background: var(--glass-fill);
 }
 
 .chat-scroll {
@@ -1041,7 +1029,8 @@ button:disabled {
 .composer-input {
   display: block;
   width: 100%;
-  min-height: 24px;
+  field-sizing: content;
+  min-height: calc(1lh + 8px);
   max-height: 180px;
   padding: 3px 6px 5px 0;
   border: none;
@@ -1126,9 +1115,122 @@ button:disabled {
   opacity: 0.45;
 }
 
-.composer-hint-inline {
-  font-size: 10.5px;
+.model-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.model-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.model-trigger:hover:not(:disabled),
+.model-trigger[aria-expanded='true'] {
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.model-trigger:disabled {
+  opacity: 0.45;
+}
+
+.model-trigger svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.model-trigger-label {
   color: var(--text-3);
+}
+
+.model-trigger-current {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.model-menu {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 0;
+  bottom: calc(100% + 8px);
+  display: grid;
+  gap: 4px;
+  width: max(100%, 184px);
+  max-width: max(100%, calc(100vw - 116px));
+  max-height: clamp(64px, calc(100dvh - 160px), 200px);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.model-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.model-option:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.model-option[aria-checked='true'] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.model-option:focus-visible {
+  outline-offset: -2px;
+}
+
+.model-option-text {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.model-option-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.model-option-id {
+  color: var(--text-2);
+  font: 11px var(--font-mono);
+}
+
+.model-option-check {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
 }
 
 .composer-count {
@@ -1627,8 +1729,21 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .composer-hint-inline {
-    display: none;
+  .composer-bar {
+    gap: 8px;
+  }
+
+  .composer-tool:hover:not(:disabled),
+  .composer-tool:focus-visible {
+    width: 36px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .composer-tool:hover:not(:disabled) span,
+  .composer-tool:focus-visible span {
+    max-width: 0;
+    opacity: 0;
   }
 
   .status-strip {

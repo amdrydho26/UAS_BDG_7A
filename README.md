@@ -19,7 +19,8 @@ Salin file konfigurasi, lalu buka `App/.env` di editor:
 
 - Isi `NEO4J_PASSWORD` dengan kata sandi baru minimal delapan karakter. Untuk instalasi pertama, gunakan huruf dan angka agar mudah dipakai di kedua jalur. Samakan nilainya dengan kata sandi instance lokal.
 - Untuk konfigurasi standar, biarkan `NEO4J_URI=bolt://127.0.0.1:7687`, `NEO4J_USERNAME=neo4j`, `NEO4J_DATABASE=neo4j`, dan `APP_PORT=5067`.
-- Isi `GROQ_API_KEY` dengan kunci milik sendiri dari [Groq Console](https://console.groq.com/keys) untuk pertanyaan umum dan pencarian RPS lewat chat. Kunci boleh kosong untuk mencoba jadwal dan kurikulum dengan kueri langsung. Pemakaian model mengikuti kuota akun Groq; FastEmbed mengunduh model embedding saat pencarian semantik pertama kali.
+- Isi `GROQ_API_KEY` dengan kunci milik sendiri dari [Groq Console](https://console.groq.com/keys) untuk pertanyaan umum dan pencarian RPS lewat chat. Jika tersedia, tambahkan `GROQ_API_KEY_2` dan `GROQ_API_KEY_3` sebagai cadangan ketika Groq mengembalikan HTTP 429. Semua kunci boleh kosong untuk mencoba jadwal dan kurikulum dengan kueri langsung. FastEmbed mengunduh model embedding saat pencarian semantik pertama kali.
+- Isi `AGNES_API_KEY` jika ingin menggunakan **agnes-3.0-flash**. Pilih Groq atau Agnes di kolom chat. Simpan kedua kredensial hanya di `App/.env`, bukan di frontend atau Git.
 
 ## 2. Nyalakan Neo4j
 
@@ -74,7 +75,7 @@ Buka **<http://127.0.0.1:5067>**. Coba pertanyaan berikut:
 
 - `Apa saja mata kuliah pilihan AI semester 7?` → Internet of Things, Pembelajaran Mendalam, dan Visi Komputer.
 - `kapan praktikum teknologi imersif kelas 7A?` → Jadwal dari graf tanpa panggilan Groq.
-- `Apa materi RPS Basis Data Graf pada minggu ke-3?` → Memerlukan Groq; unduhan model embedding pertama bisa memakan waktu.
+- `Apa materi Teknologi Imersif pada minggu ke-3?` → Menggunakan model yang dipilih di chat; unduhan model embedding pertama bisa memakan waktu.
 
 Di [status sistem](http://127.0.0.1:5067/api/status), cek `neo4j_ready: true` dan `vector.state: "ONLINE"`. Jika gagal terhubung, periksa port Bolt, nama database, dan kata sandi. Untuk Docker, mengubah kata sandi di `App/.env` setelah volume dibuat **tidak** otomatis mengubah akun Neo4j yang tersimpan.
 

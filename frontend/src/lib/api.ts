@@ -1,4 +1,4 @@
-import type { AskResult, Neo4jConfig, SystemStatus } from './types'
+import type { AskResult, ModelProvider, Neo4jConfig, SystemStatus } from './types'
 
 async function readError(response: Response): Promise<string> {
   try {
@@ -52,13 +52,14 @@ export interface StreamHandlers {
 
 export async function askStream(
   question: string,
+  provider: ModelProvider,
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
   const response = await fetch('/api/ask_stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, provider }),
     signal,
   })
 
